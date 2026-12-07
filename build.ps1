@@ -27,7 +27,8 @@ if ($Version) {
 }
 
 $cscArgs = @('/nologo', '/target:winexe', '/optimize+', "/out:$exe", "/win32icon:$icon",
-    '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll') + $sources
+    '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll',
+    "/resource:$(Join-Path $here 'assets\fonts\BarlowCondensed-SemiBold.ttf'),ArkProfileEditor.BarlowCondensed-SemiBold.ttf") + $sources
 try {
     & $csc @cscArgs
     if ($LASTEXITCODE -ne 0) { throw "csc failed ($LASTEXITCODE)" }

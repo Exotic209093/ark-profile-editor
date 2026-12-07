@@ -7,7 +7,10 @@ A small Windows app for switching **ARK: Survival Evolved** graphics tweaks on a
 ## What it does
 
 - **Finds the game file for you.** Checks your Steam libraries, then Epic Games, then common install folders on every drive.
-- **Quick toggles.** Each tile groups related settings and explains them in ARK terms: remove fog, fullbright caves and nights, no shadows, flat "farm" textures, no smoke or explosions, no glare or blur, long view distance, damage numbers, and more.
+- **Quick toggles.** Each row switches a group of related settings and explains it in ARK terms.
+  - Rows are grouped into **Visibility**, **Performance** and **Extras**.
+  - Visibility holds the four PvP-sensitive tweaks: fog, fullbright, shadows and smoke. It carries the warning once.
+  - A half-filled switch means **partly on**: your file has only some of that row's lines.
 - **Presets.**
   - Switch between whole setups in one click.
   - Built-in presets: **Vanilla look**, **PvP-safe performance** and **Everything on (max FPS)**.
@@ -73,6 +76,7 @@ You need Windows with .NET Framework 4.x, which is already installed on Windows 
 powershell -ExecutionPolicy Bypass -File build.ps1               # builds bin\ARK Profile Editor.exe
 powershell -ExecutionPolicy Bypass -File build.ps1 -CopyToDesktop
 powershell -ExecutionPolicy Bypass -File tools\test.ps1          # self-test + integration test on throwaway copies
+powershell -ExecutionPolicy Bypass -File tools\screenshots.ps1   # re-render the README screenshots off-screen
 ```
 
 `tools\test.ps1` never touches your real game file. It works on temp copies, with app data redirected through `ARKPE_APPDATA`. The update-signature tests run only where the signing key exists.
@@ -110,7 +114,9 @@ Test switches:
 | File | What it holds |
 | --- | --- |
 | `src/MainForm.cs` | The window, saving, auto-save, reset detection, presets and backups |
-| `src/QuickToggles.cs` | The quick-toggle tiles and their settings |
+| `src/QuickToggles.cs` | The quick toggles, their sections and their settings |
+| `src/Controls.cs` | The custom-drawn row, switch, section header, status pill and preset list |
+| `src/Fonts.cs` | Loads the embedded display font |
 | `src/Describe.cs` | The ARK descriptions, categories and PvP flags |
 | `src/Presets.cs` | Built-in presets, and reading and writing `.arkpreset` files |
 | `src/GameLocator.cs` | Steam and Epic detection, launching, and the monitor refresh rate |
@@ -128,4 +134,6 @@ This is a fan-made tool. It is not affiliated with or endorsed by Studio Wildcar
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE).
+
+The embedded display font is [Barlow Condensed](https://github.com/jpt/barlow) by The Barlow Project Authors, under the [SIL Open Font License 1.1](assets/fonts/OFL.txt).

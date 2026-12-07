@@ -43,7 +43,7 @@ namespace ArkProfileEditor
             if (!ok) allPassed = false;
         }
 
-        ToggleCard Card(string title)
+        ToggleRow Card(string title)
         {
             return cards.First(c => c.Toggle.Title == title);
         }
@@ -64,7 +64,7 @@ namespace ArkProfileEditor
             Check("no reset banner on first load", !bannerShown);
 
             // Quick toggle: fog tile goes partial -> on
-            ToggleCard fog = Card("Remove fog and haze");
+            ToggleRow fog = Card("Remove fog and haze");
             CheckState before = fog.State;
             ToggleQuick(fog);
             Check("fog tile turns fully on (was " + before + ")", fog.State == CheckState.Checked && dirty);
@@ -144,7 +144,7 @@ namespace ArkProfileEditor
             // Theme switching
             Theme.Set("dark");
             ApplyTheme();
-            bool darkOk = BackColor == Theme.Back && grid.DefaultCellStyle.BackColor == Theme.Surface && cards[0].BackColor == Theme.Surface;
+            bool darkOk = BackColor == Theme.Back && grid.DefaultCellStyle.BackColor == Theme.Back && cards[0].BackColor == Theme.Back;
             Theme.Set("light");
             ApplyTheme();
             Check("theme switches dark and back to light", darkOk && BackColor == Theme.Back);

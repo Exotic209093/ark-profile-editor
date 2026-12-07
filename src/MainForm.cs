@@ -29,8 +29,9 @@ namespace ArkProfileEditor
         int monitorHz;
         string screenshotPath, screenshotTab;
 
-        TextBox pathBox, searchBox;
-        Label statusLabel, infoLabel, detailsLabel, fpsNote, bannerLabel, presetNote, versionLabel;
+        TextBox searchBox;
+        Label pathBox, statusNote, infoLabel, detailsLabel, fpsNote, bannerLabel, presetNote, versionLabel;
+        StatusPill statusPill;
         CheckBox autoUpdateBox;
         Panel updateBar;
         Label updateLabel;
@@ -39,12 +40,15 @@ namespace ArkProfileEditor
         bool updating;
         int cleanupTicks;
         public string UpdatedTo;
-        Panel banner, contentHost, quickPanel, advancedPanel;
+        Panel banner, contentHost, quickPanel, advancedPanel, sidebar;
         RadioButton quickTabButton, advancedTabButton;
-        FlowLayoutPanel cardsPanel;
-        readonly List<ToggleCard> cards = new List<ToggleCard>();
+        FlowLayoutPanel rowsPanel, sidebarFlow;
+        readonly ToolTip tips = new ToolTip();
+        readonly List<ToggleRow> cards = new List<ToggleRow>();
+        readonly List<SectionHeader> headers = new List<SectionHeader>();
         DataGridView grid;
-        ComboBox categoryBox, presetBox, themeBox;
+        ComboBox categoryBox, themeBox;
+        PresetList presetBox;
         NumericUpDown fpsBox;
         Button matchMonitorButton, saveButton, restoreButton, reloadButton, launchButton, bannerRestoreButton, presetDeleteButton;
         CheckBox readOnlyBox;
@@ -56,9 +60,9 @@ namespace ArkProfileEditor
             Theme.Set(themeOverride ?? settings.Theme);
 
             Text = "ARK Profile Editor";
-            Width = 1180;
-            Height = 860;
-            MinimumSize = new Size(860, 600);
+            Width = 1240;
+            Height = 880;
+            MinimumSize = new Size(1000, 640);
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Segoe UI", 9f);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
@@ -141,48 +145,59 @@ namespace ArkProfileEditor
         }
 
         // ---------- UI ----------
+        //
+        //  header:  title | game status pill | status note ................ Launch ARK | Save
+        //  banners: tweaks reset / update available (only when needed)
+        //  body:    sidebar (frame rate, presets, game file; app options at the foot) | tabs + rows or table
+        //           status line under the main column
+
+        const int SideInner = 250;
 
         void BuildUi()
         {
-            // File row + game status
-            var top = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 5, Padding = new Padding(8, 8, 8, 2) };
-            top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            top.Controls.Add(new Label { Text = "Game file:", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
-            pathBox = new TextBox { ReadOnly = true, Dock = DockStyle.Fill };
-            top.Controls.Add(pathBox, 1, 0);
-            var findButton = new Button { Text = "Find automatically", AutoSize = true };
-            findButton.Click += delegate
+            // Header
+            var header = new TableLayoutPanel { Dock = DockStyle.Top, Height = 66, ColumnCount = 4, Padding = new Padding(20, 13, 16, 11), Tag = "back" };
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            header.Paint += delegate (object s, PaintEventArgs e)
             {
-                if (!dirty || Confirm("Discard your unsaved changes?")) AutoFind(true);
+                using (var pen = new Pen(Theme.Border)) e.Graphics.DrawLine(pen, 0, header.Height - 1, header.Width, header.Height - 1);
             };
-            top.Controls.Add(findButton, 2, 0);
-            var browse = new Button { Text = "Browse...", AutoSize = true };
-            browse.Click += delegate { BrowseForFile(); };
-            top.Controls.Add(browse, 3, 0);
-            var openFolder = new Button { Text = "Open folder", AutoSize = true };
-            openFolder.Click += delegate { OpenFolder(); };
-            top.Controls.Add(openFolder, 4, 0);
-            statusLabel = new Label { AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
-            statusLabel.Font = new Font(Font, FontStyle.Bold);
-            top.Controls.Add(statusLabel, 0, 1);
-            top.SetColumnSpan(statusLabel, 5);
+            var title = new Label { Text = "ARK Profile Editor", AutoSize = true, Font = Fonts.Display(21f), Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 18, 0) };
+            statusPill = new StatusPill { Anchor = AnchorStyles.Left, Margin = new Padding(0, 1, 12, 0) };
+            statusNote = new Label { Dock = DockStyle.Fill, AutoSize = false, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, Tag = "muted", Margin = new Padding(0) };
+            var actions = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = new Padding(0) };
+            launchButton = MakeButton("Launch ARK");
+            launchButton.Font = Fonts.Display(13f);
+            launchButton.Click += delegate { LaunchGame(); };
+            saveButton = MakeButton("Save");
+            saveButton.Tag = "accent";
+            saveButton.Font = Fonts.Display(13f);
+            saveButton.MinimumSize = new Size(96, 36);
+            saveButton.Margin = new Padding(8, 0, 0, 0);
+            saveButton.Click += delegate { SaveFile(); };
+            launchButton.MinimumSize = new Size(0, 36);
+            actions.Controls.Add(launchButton);
+            actions.Controls.Add(saveButton);
+            header.Controls.Add(title, 0, 0);
+            header.Controls.Add(statusPill, 1, 0);
+            header.Controls.Add(statusNote, 2, 0);
+            header.Controls.Add(actions, 3, 0);
 
             // "Your tweaks were reset" banner
-            banner = new Panel { Dock = DockStyle.Top, Height = 42, Visible = false, Tag = "banner" };
-            var bannerFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(8, 4, 8, 4), Tag = "banner", WrapContents = false };
+            banner = new Panel { Dock = DockStyle.Top, Height = 46, Visible = false, Tag = "banner" };
+            var bannerFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(18, 6, 12, 4), WrapContents = false };
             bannerLabel = new Label
             {
-                AutoSize = true, Margin = new Padding(3, 8, 12, 3), Tag = "banner",
-                Text = "Your tweaks were reset: the game file changed since you last saved here (usually Steam 'Verify integrity' or a game update).",
+                AutoSize = true, Margin = new Padding(0, 8, 14, 0), Tag = "banner",
+                Text = "Your tweaks were reset. The game file changed since you last saved here, usually from Steam's file check or a game update.",
             };
-            bannerLabel.Font = new Font(Font, FontStyle.Bold);
-            bannerRestoreButton = new Button { Text = "Put my tweaks back", AutoSize = true, Tag = "accent" };
+            bannerRestoreButton = MakeButton("Put my tweaks back");
+            bannerRestoreButton.Tag = "accent";
             bannerRestoreButton.Click += delegate { PutTweaksBack(); };
-            var keepButton = new Button { Text = "Keep the current file", AutoSize = true };
+            var keepButton = MakeButton("Keep the current file");
             keepButton.Click += delegate { KeepCurrentFile(); };
             bannerFlow.Controls.Add(bannerLabel);
             bannerFlow.Controls.Add(bannerRestoreButton);
@@ -190,52 +205,26 @@ namespace ArkProfileEditor
             banner.Controls.Add(bannerFlow);
 
             // "New version available" bar
-            updateBar = new Panel { Dock = DockStyle.Top, Height = 42, Visible = false, Tag = "surface" };
-            var updateFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(8, 4, 8, 4), Tag = "surface", WrapContents = false };
-            updateLabel = new Label { AutoSize = true, Margin = new Padding(3, 8, 12, 3), Tag = "surface" };
-            updateLabel.Font = new Font(Font, FontStyle.Bold);
-            updateNowButton = new Button { Text = "Update now", AutoSize = true, Tag = "accent" };
+            updateBar = new Panel { Dock = DockStyle.Top, Height = 46, Visible = false, Tag = "surface" };
+            var updateFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(18, 6, 12, 4), WrapContents = false };
+            updateLabel = new Label { AutoSize = true, Margin = new Padding(0, 8, 14, 0) };
+            updateNowButton = MakeButton("Update now");
+            updateNowButton.Tag = "accent";
             updateNowButton.Click += delegate { StartUpdate(false); };
-            var notesButton = new Button { Text = "What's new", AutoSize = true };
+            var notesButton = MakeButton("What's new");
             notesButton.Click += delegate { if (latestRelease != null) OpenUrl(latestRelease.PageUrl); };
             updateFlow.Controls.Add(updateLabel);
             updateFlow.Controls.Add(updateNowButton);
             updateFlow.Controls.Add(notesButton);
             updateBar.Controls.Add(updateFlow);
 
-            // Presets row
-            var presetRow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 2, 8, 2) };
-            var presetTitle = MakeLabel("Preset:");
-            presetTitle.Font = new Font(Font, FontStyle.Bold);
-            presetRow.Controls.Add(presetTitle);
-            presetBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250, Margin = new Padding(3, 5, 3, 3) };
-            presetBox.SelectedIndexChanged += delegate { UpdatePresetNote(); };
-            presetRow.Controls.Add(presetBox);
-            var applyPreset = new Button { Text = "Apply", AutoSize = true };
-            applyPreset.Click += delegate { ApplySelectedPreset(); };
-            presetRow.Controls.Add(applyPreset);
-            var savePreset = new Button { Text = "Save current as...", AutoSize = true };
-            savePreset.Click += delegate { SavePresetAs(); };
-            presetRow.Controls.Add(savePreset);
-            presetDeleteButton = new Button { Text = "Delete", AutoSize = true };
-            presetDeleteButton.Click += delegate { DeletePreset(); };
-            presetRow.Controls.Add(presetDeleteButton);
-            var importPreset = new Button { Text = "Import...", AutoSize = true };
-            importPreset.Click += delegate { ImportPreset(); };
-            presetRow.Controls.Add(importPreset);
-            var exportPreset = new Button { Text = "Export current...", AutoSize = true };
-            exportPreset.Click += delegate { ExportPreset(); };
-            presetRow.Controls.Add(exportPreset);
-            presetNote = MakeLabel("");
-            presetNote.Tag = "muted";
-            presetNote.MaximumSize = new Size(420, 0);
-            presetRow.Controls.Add(presetNote);
-            ReloadPresets(null);
+            BuildSidebar();
 
-            // Tab bar
-            var tabBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 4, 8, 0) };
+            // Main column: tabs, content, status line
+            var main = new Panel { Dock = DockStyle.Fill, Tag = "back", Padding = new Padding(20, 6, 20, 0) };
+            var tabBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = false, Padding = new Padding(0, 4, 0, 6) };
             quickTabButton = MakeTabButton("Quick toggles");
-            advancedTabButton = MakeTabButton("All settings (advanced)");
+            advancedTabButton = MakeTabButton("All settings");
             tabBar.Controls.Add(quickTabButton);
             tabBar.Controls.Add(advancedTabButton);
             quickTabButton.Checked = true;
@@ -248,75 +237,203 @@ namespace ArkProfileEditor
             BuildQuickPanel();
             BuildAdvancedPanel();
 
-            // Bottom bar: version/update/theme on the left, actions on the right
-            var bottom = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, ColumnCount = 2, Padding = new Padding(8, 4, 8, 8) };
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            var left = new FlowLayoutPanel { AutoSize = true, Anchor = AnchorStyles.Left, WrapContents = false };
-            versionLabel = MakeLabel("v" + Updater.Current);
-            versionLabel.Tag = "muted";
-            left.Controls.Add(versionLabel);
-            autoUpdateBox = new CheckBox { Text = "Install updates automatically", AutoSize = true, Checked = settings.AutoUpdate, Margin = new Padding(10, 9, 6, 3) };
+            infoLabel = new Label
+            {
+                Dock = DockStyle.Bottom, AutoSize = false, Height = 32, Tag = "muted",
+                TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true, Padding = new Padding(2, 0, 0, 2),
+            };
+            main.Controls.Add(contentHost);
+            main.Controls.Add(tabBar);
+            main.Controls.Add(infoLabel);
+            contentHost.BringToFront();
+
+            Controls.Add(main);
+            Controls.Add(sidebar);
+            Controls.Add(banner);
+            Controls.Add(updateBar);
+            Controls.Add(header);
+            main.BringToFront();
+        }
+
+        void BuildSidebar()
+        {
+            sidebar = new Panel { Dock = DockStyle.Left, Width = SideInner + 44, Tag = "surface" };
+            sidebar.Paint += delegate (object s, PaintEventArgs e)
+            {
+                using (var pen = new Pen(Theme.Border)) e.Graphics.DrawLine(pen, sidebar.Width - 1, 0, sidebar.Width - 1, sidebar.Height);
+            };
+            var flow = sidebarFlow = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true,
+                Padding = new Padding(22, 8, 16, 8),
+            };
+
+            // Frame rate
+            flow.Controls.Add(SideHeading("Frame rate", true));
+            var fpsLine = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+            fpsBox = new NumericUpDown { Minimum = 30, Maximum = 1000, Value = 144, Width = 92, Font = Fonts.Display(17f), Margin = new Padding(0, 0, 10, 0) };
+            fpsBox.AccessibleName = "FPS cap";
+            var fpsUnit = new Label { Text = "FPS cap", AutoSize = true, Tag = "muted", Margin = new Padding(0, 11, 12, 0) };
+            var applyFps = MakeButton("Apply");
+            applyFps.Margin = new Padding(0, 3, 0, 0);
+            applyFps.Click += delegate { ApplyFps((int)fpsBox.Value); };
+            fpsLine.Controls.Add(fpsBox);
+            fpsLine.Controls.Add(fpsUnit);
+            fpsLine.Controls.Add(applyFps);
+            flow.Controls.Add(fpsLine);
+            matchMonitorButton = MakeButton("Match my monitor (" + monitorHz + " Hz)");
+            matchMonitorButton.AutoSize = false;
+            matchMonitorButton.Size = new Size(SideInner, 32);
+            matchMonitorButton.Margin = new Padding(0, 10, 0, 0);
+            matchMonitorButton.Visible = monitorHz > 0;
+            matchMonitorButton.Click += delegate
+            {
+                fpsBox.Value = Math.Max(fpsBox.Minimum, Math.Min(fpsBox.Maximum, monitorHz));
+                ApplyFps(monitorHz);
+            };
+            flow.Controls.Add(matchMonitorButton);
+            fpsNote = SideNote();
+            flow.Controls.Add(fpsNote);
+
+            // Presets
+            flow.Controls.Add(SideHeading("Presets", false));
+            presetBox = new PresetList { Width = SideInner, Height = 152, Margin = new Padding(0, 0, 0, 0) };
+            presetBox.SelectedIndexChanged += delegate { UpdatePresetNote(); };
+            presetBox.DoubleClick += delegate { ApplySelectedPreset(); };
+            presetBox.AccessibleName = "Presets";
+            flow.Controls.Add(presetBox);
+            presetNote = SideNote();
+            flow.Controls.Add(presetNote);
+            var presetButtons = SideButtons();
+            var applyPreset = MakeButton("Apply");
+            applyPreset.Click += delegate { ApplySelectedPreset(); };
+            var savePreset = MakeButton("Save current as...");
+            savePreset.Click += delegate { SavePresetAs(); };
+            presetDeleteButton = MakeButton("Delete");
+            presetDeleteButton.Click += delegate { DeletePreset(); };
+            var importPreset = MakeButton("Import...");
+            importPreset.Click += delegate { ImportPreset(); };
+            var exportPreset = MakeButton("Export...");
+            exportPreset.Click += delegate { ExportPreset(); };
+            presetButtons.Controls.AddRange(new Control[] { applyPreset, savePreset, importPreset, exportPreset, presetDeleteButton });
+            flow.Controls.Add(presetButtons);
+            ReloadPresets(null);
+
+            // Game file
+            flow.Controls.Add(SideHeading("Game file", false));
+            pathBox = new Label { AutoSize = true, MaximumSize = new Size(SideInner, 0), Tag = "muted", Margin = new Padding(0, 0, 0, 8) };
+            flow.Controls.Add(pathBox);
+            var fileButtons = SideButtons();
+            var findButton = MakeButton("Find automatically");
+            findButton.Click += delegate
+            {
+                if (!dirty || Confirm("Discard your unsaved changes?")) AutoFind(true);
+            };
+            var browse = MakeButton("Browse...");
+            browse.Click += delegate { BrowseForFile(); };
+            var openFolder = MakeButton("Open folder");
+            openFolder.Click += delegate { OpenFolder(); };
+            restoreButton = MakeButton("Restore backup...");
+            restoreButton.Click += delegate { RestoreBackup(); };
+            reloadButton = MakeButton("Reload");
+            reloadButton.Click += delegate
+            {
+                if (!dirty || Confirm("Discard your unsaved changes and reload the file?")) LoadFile(filePath);
+            };
+            fileButtons.Controls.AddRange(new Control[] { findButton, browse, openFolder, reloadButton, restoreButton });
+            flow.Controls.Add(fileButtons);
+            readOnlyBox = new SwitchBox("Keep the file read-only");
+            readOnlyBox.Checked = true;
+            readOnlyBox.Margin = new Padding(0, 10, 0, 0);
+            readOnlyBox.CheckedChanged += delegate { ApplyReadOnlyNow(); };
+            flow.Controls.Add(readOnlyBox);
+
+            // App options at the foot of the sidebar
+            var foot = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false,
+                Padding = new Padding(22, 8, 16, 14),
+            };
+            foot.Paint += delegate (object s, PaintEventArgs e)
+            {
+                using (var pen = new Pen(Theme.Border)) e.Graphics.DrawLine(pen, 22, 0, foot.Width - 16, 0);
+            };
+            autoUpdateBox = new SwitchBox("Install updates automatically");
+            autoUpdateBox.Checked = settings.AutoUpdate;
             autoUpdateBox.CheckedChanged += delegate
             {
                 settings.AutoUpdate = autoUpdateBox.Checked;
                 settings.Save();
             };
-            left.Controls.Add(autoUpdateBox);
-            left.Controls.Add(MakeLabel("Theme:"));
-            themeBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 80, Margin = new Padding(3, 5, 3, 3) };
+            foot.Controls.Add(autoUpdateBox);
+            var themeLine = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 6, 0, 0) };
+            themeLine.Controls.Add(new Label { Text = "Theme", AutoSize = true, Margin = new Padding(0, 6, 10, 0) });
+            themeBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 96, Margin = new Padding(0, 2, 14, 0) };
             themeBox.Items.AddRange(new object[] { "Auto", "Light", "Dark" });
             themeBox.SelectedIndex = settings.Theme == "light" ? 1 : settings.Theme == "dark" ? 2 : 0;
             themeBox.SelectedIndexChanged += delegate { ChangeTheme(); };
-            left.Controls.Add(themeBox);
-            bottom.Controls.Add(left, 0, 0);
+            themeLine.Controls.Add(themeBox);
+            versionLabel = new Label { Text = "Version " + Updater.Current, AutoSize = true, Tag = "muted", Margin = new Padding(0, 6, 0, 0) };
+            themeLine.Controls.Add(versionLabel);
+            foot.Controls.Add(themeLine);
 
-            var right = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, WrapContents = false };
-            saveButton = new Button { Text = "Save", AutoSize = true, MinimumSize = new Size(100, 32), Tag = "accent" };
-            saveButton.Font = new Font(Font, FontStyle.Bold);
-            saveButton.Click += delegate { SaveFile(); };
-            right.Controls.Add(saveButton);
-            launchButton = new Button { Text = "Launch ARK", AutoSize = true, MinimumSize = new Size(90, 32) };
-            launchButton.Click += delegate { LaunchGame(); };
-            right.Controls.Add(launchButton);
-            reloadButton = new Button { Text = "Reload", AutoSize = true, MinimumSize = new Size(70, 32) };
-            reloadButton.Click += delegate
-            {
-                if (!dirty || Confirm("Discard your unsaved changes and reload the file?")) LoadFile(filePath);
-            };
-            right.Controls.Add(reloadButton);
-            restoreButton = new Button { Text = "Restore backup...", AutoSize = true, MinimumSize = new Size(80, 32) };
-            restoreButton.Click += delegate { RestoreBackup(); };
-            right.Controls.Add(restoreButton);
-            readOnlyBox = new CheckBox { Text = "Keep file read-only", AutoSize = true, Checked = true, Margin = new Padding(12, 9, 12, 3) };
-            readOnlyBox.CheckedChanged += delegate { ApplyReadOnlyNow(); };
-            right.Controls.Add(readOnlyBox);
-            bottom.Controls.Add(right, 1, 0);
-            infoLabel = new Label
-            {
-                Dock = DockStyle.Bottom, AutoSize = false, Height = 22, Tag = "muted",
-                Padding = new Padding(12, 4, 12, 0), AutoEllipsis = true,
-            };
+            sidebar.Controls.Add(flow);
+            sidebar.Controls.Add(foot);
+            flow.BringToFront();
+        }
 
-            Controls.Add(contentHost);
-            Controls.Add(tabBar);
-            Controls.Add(presetRow);
-            Controls.Add(banner);
-            Controls.Add(updateBar);
-            Controls.Add(top);
-            Controls.Add(infoLabel);
-            Controls.Add(bottom);
-            contentHost.BringToFront();
+        // Shows the game folder (the file inside is always Engine\Config\BaseDeviceProfiles.ini); full path in the tooltip.
+        void ShowPath(string path)
+        {
+            string shown = path ?? "";
+            try
+            {
+                string root = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(shown)));
+                string[] parts = (root ?? shown).Split('\\');
+                shown = parts.Length > 4 ? "...\\" + string.Join("\\", parts, parts.Length - 3, 3) : (root ?? shown);
+            }
+            catch { }
+            pathBox.Text = shown;
+            tips.SetToolTip(pathBox, path);
+        }
+
+        static Label SideHeading(string text, bool first)
+        {
+            return new Label { Text = text, AutoSize = true, Font = Fonts.Display(16f), Margin = new Padding(0, first ? 4 : 18, 0, 8) };
+        }
+
+        static Label SideNote()
+        {
+            return new Label { AutoSize = true, MaximumSize = new Size(SideInner, 0), Tag = "muted", Margin = new Padding(0, 6, 0, 0) };
+        }
+
+        static FlowLayoutPanel SideButtons()
+        {
+            return new FlowLayoutPanel { Width = SideInner + 8, AutoSize = true, WrapContents = true, Margin = new Padding(0, 8, 0, 0), MaximumSize = new Size(SideInner + 8, 0) };
+        }
+
+        static Button MakeButton(string text)
+        {
+            return new Button
+            {
+                Text = text, AutoSize = true, MinimumSize = new Size(0, 30), Padding = new Padding(6, 0, 6, 0),
+                Margin = new Padding(0, 0, 6, 6), Cursor = Cursors.Hand,
+            };
         }
 
         RadioButton MakeTabButton(string text)
         {
             var rb = new RadioButton
             {
-                Text = text, Appearance = Appearance.Button, AutoSize = true, MinimumSize = new Size(170, 32),
-                TextAlign = ContentAlignment.MiddleCenter, Margin = new Padding(0, 0, 4, 0), Cursor = Cursors.Hand,
+                Text = text, Appearance = Appearance.Button, AutoSize = true, Font = Fonts.Display(16f),
+                TextAlign = ContentAlignment.MiddleLeft, Margin = new Padding(0, 0, 22, 0), Padding = new Padding(0, 0, 0, 6),
+                Cursor = Cursors.Hand,
             };
-            rb.Font = new Font(Font, FontStyle.Bold);
+            rb.Paint += delegate (object s, PaintEventArgs e)
+            {
+                if (!rb.Checked) return;
+                using (var b = new SolidBrush(Theme.Accent)) e.Graphics.FillRectangle(b, 4, rb.Height - 3, rb.Width - 8, 3);
+            };
             rb.CheckedChanged += delegate
             {
                 if (!rb.Checked) return;
@@ -334,59 +451,50 @@ namespace ArkProfileEditor
             if (quick) RefreshQuick();
             else ApplyFilter();
             foreach (var rb in new[] { quickTabButton, advancedTabButton })
-                if (rb != null) Theme.Apply(rb);
+            {
+                if (rb == null) continue;
+                rb.ForeColor = rb.Checked ? Theme.Text : Theme.Muted;
+                rb.Invalidate();
+            }
         }
 
         void BuildQuickPanel()
         {
-            var fpsRow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 8, 8, 0) };
-            var fpsTitle = MakeLabel("FPS cap:");
-            fpsTitle.Font = new Font(Font.FontFamily, 10.5f, FontStyle.Bold);
-            fpsRow.Controls.Add(fpsTitle);
-            fpsBox = new NumericUpDown { Minimum = 30, Maximum = 1000, Value = 144, Width = 70, Margin = new Padding(3, 6, 3, 3) };
-            fpsRow.Controls.Add(fpsBox);
-            var applyFps = new Button { Text = "Apply", AutoSize = true };
-            applyFps.Click += delegate { ApplyFps((int)fpsBox.Value); };
-            fpsRow.Controls.Add(applyFps);
-            matchMonitorButton = new Button { AutoSize = true, Visible = monitorHz > 0, Text = "Match my monitor (" + monitorHz + " Hz)" };
-            matchMonitorButton.Click += delegate
+            var hint = new Label
             {
-                fpsBox.Value = Math.Max(fpsBox.Minimum, Math.Min(fpsBox.Maximum, monitorHz));
-                ApplyFps(monitorHz);
-            };
-            fpsRow.Controls.Add(matchMonitorButton);
-            fpsNote = MakeLabel("");
-            fpsNote.Tag = "muted";
-            fpsRow.Controls.Add(fpsNote);
-
-            var note = new Label
-            {
-                Text = "Click a tile to switch it on or off, then press Save. Off = ARK's normal setting. "
-                    + "The text says what each setting is meant to do; ARK ignores a few lines, so check in game.",
-                Dock = DockStyle.Top, AutoSize = false, Height = 26, Tag = "muted", Padding = new Padding(12, 6, 8, 0),
+                Text = "Click a row to switch it, then press Save. Off means ARK's normal value. ARK ignores a few engine lines, so check in game.",
+                Dock = DockStyle.Top, AutoSize = false, Height = 22, Tag = "muted", Padding = new Padding(2, 0, 0, 0),
             };
 
-            cardsPanel = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true, Padding = new Padding(6, 2, 6, 6) };
-            foreach (QuickToggle t in QuickToggles.All)
+            rowsPanel = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = false, FlowDirection = FlowDirection.TopDown, Padding = new Padding(0, 0, 0, 16) };
+            bool first = true;
+            foreach (ToggleSection section in QuickToggles.Sections)
             {
-                var card = new ToggleCard(t, Font);
-                card.Toggled += delegate (object s, EventArgs e) { ToggleQuick((ToggleCard)s); };
-                cards.Add(card);
-                cardsPanel.Controls.Add(card);
+                var header = new SectionHeader(section.Title, section.Note, section.Pvp, Font);
+                header.Tag = first;
+                first = false;
+                headers.Add(header);
+                rowsPanel.Controls.Add(header);
+                foreach (QuickToggle t in QuickToggles.All.Where(x => x.Section == section.Title))
+                {
+                    var row = new ToggleRow(t, Font);
+                    row.Toggled += delegate (object s, EventArgs e) { ToggleQuick((ToggleRow)s); };
+                    cards.Add(row);
+                    rowsPanel.Controls.Add(row);
+                }
             }
-            cardsPanel.Resize += delegate { LayoutCards(); };
+            rowsPanel.Resize += delegate { LayoutRows(); };
 
-            quickPanel.Controls.Add(cardsPanel);
-            quickPanel.Controls.Add(note);
-            quickPanel.Controls.Add(fpsRow);
-            cardsPanel.BringToFront();
+            quickPanel.Controls.Add(rowsPanel);
+            quickPanel.Controls.Add(hint);
+            rowsPanel.BringToFront();
         }
 
         void BuildAdvancedPanel()
         {
-            var filters = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 6, 8, 4) };
-            filters.Controls.Add(MakeLabel("Show:"));
-            categoryBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 160, Margin = new Padding(3, 5, 3, 3) };
+            var filters = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 0, 0, 8), WrapContents = false };
+            filters.Controls.Add(new Label { Text = "Show", AutoSize = true, Margin = new Padding(0, 7, 8, 0) });
+            categoryBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170, Margin = new Padding(0, 2, 16, 0) };
             categoryBox.Items.Add(AllCategory);
             categoryBox.Items.AddRange(Describe.Categories);
             categoryBox.Items.Add(OffCategory);
@@ -394,29 +502,31 @@ namespace ArkProfileEditor
             categoryBox.SelectedIndex = 0;
             categoryBox.SelectedIndexChanged += delegate { ApplyFilter(); };
             filters.Controls.Add(categoryBox);
-            filters.Controls.Add(MakeLabel("Search:"));
-            searchBox = new TextBox { Width = 180, Margin = new Padding(3, 6, 3, 3) };
+            filters.Controls.Add(new Label { Text = "Search", AutoSize = true, Margin = new Padding(0, 7, 8, 0) });
+            searchBox = new TextBox { Width = 200, Margin = new Padding(0, 3, 16, 0) };
             searchBox.TextChanged += delegate { ApplyFilter(); };
             filters.Controls.Add(searchBox);
-            var enableShown = new Button { Text = "Turn on shown", AutoSize = true };
+            var enableShown = MakeButton("Turn on shown");
             enableShown.Click += delegate { SetShownEnabled(true); };
             filters.Controls.Add(enableShown);
-            var disableShown = new Button { Text = "Turn off shown", AutoSize = true };
+            var disableShown = MakeButton("Turn off shown");
             disableShown.Click += delegate { SetShownEnabled(false); };
             filters.Controls.Add(disableShown);
 
             grid = new DataGridView
             {
                 Dock = DockStyle.Fill, AutoGenerateColumns = false, AllowUserToAddRows = true, AllowUserToDeleteRows = true,
-                AllowUserToResizeRows = false, RowHeadersWidth = 28, BorderStyle = BorderStyle.None,
+                AllowUserToResizeRows = false, RowHeadersWidth = 24, BorderStyle = BorderStyle.None,
                 EditMode = DataGridViewEditMode.EditOnKeystrokeOrF2, EnableHeadersVisualStyles = false,
-                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing, ColumnHeadersHeight = 30,
+                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing, ColumnHeadersHeight = 34,
+                CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
             };
+            grid.RowTemplate.Height = 26;
             grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "On", HeaderText = "On", Width = 40 });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Category", HeaderText = "Category", ReadOnly = true, Width = 115 });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Key", HeaderText = "Setting", Width = 260 });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Value", HeaderText = "Value", Width = 190 });
-            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Pvp", HeaderText = "PvP", ReadOnly = true, Width = 42 });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Key", HeaderText = "Setting", Width = 250 });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Value", HeaderText = "Value", Width = 180 });
+            grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Pvp", HeaderText = "PvP", ReadOnly = true, Width = 44 });
             grid.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "Desc", HeaderText = "What it does in ARK", ReadOnly = true,
@@ -429,16 +539,27 @@ namespace ArkProfileEditor
                     grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
             };
             grid.CellValueChanged += OnCellValueChanged;
+            grid.CellPainting += delegate (object s, DataGridViewCellPaintingEventArgs e)
+            {
+                // Draw the On column as the app's switch instead of a stock checkbox.
+                if (e.RowIndex < 0 || e.ColumnIndex != grid.Columns["On"].Index) return;
+                e.PaintBackground(e.ClipBounds, true);
+                object v = e.Value;
+                var state = v is bool && (bool)v ? CheckState.Checked : CheckState.Unchecked;
+                if (grid.Rows[e.RowIndex].IsNewRow) { e.Handled = true; return; }
+                var r = new Rectangle(e.CellBounds.X + (e.CellBounds.Width - 30) / 2, e.CellBounds.Y + (e.CellBounds.Height - 16) / 2, 30, 16);
+                Theme.DrawSwitch(e.Graphics, r, state, true);
+                e.Handled = true;
+            };
             grid.CurrentCellChanged += delegate { ShowDetails(); };
             grid.DefaultValuesNeeded += delegate (object s, DataGridViewRowEventArgs e) { e.Row.Cells["On"].Value = true; };
             grid.UserDeletedRow += delegate { if (!loading) SetDirty(true); };
 
-            detailsLabel = new Label { Dock = DockStyle.Bottom, AutoSize = false, Height = 58, Tag = "surface", Padding = new Padding(10, 6, 10, 6) };
+            detailsLabel = new Label { Dock = DockStyle.Bottom, AutoSize = false, Height = 62, Tag = "surface", Padding = new Padding(12, 8, 12, 6) };
             var hint = new Label
             {
-                Text = "Untick a setting to turn it off (ARK uses its normal value). Double-click a Value to edit it. "
-                    + "Add rows at the bottom; select a row and press Delete to remove it.",
-                Dock = DockStyle.Bottom, AutoSize = false, Height = 22, Tag = "muted", Padding = new Padding(10, 4, 8, 0),
+                Text = "Untick a line to turn it off. Double-click a value to edit it. Add lines in the empty row at the bottom; select a line and press Delete to remove it.",
+                Dock = DockStyle.Bottom, AutoSize = false, Height = 26, Tag = "muted", Padding = new Padding(2, 6, 0, 0),
             };
 
             advancedPanel.Controls.Add(grid);
@@ -449,27 +570,15 @@ namespace ArkProfileEditor
             ShowDetails();
         }
 
-        static Label MakeLabel(string text)
+        void LayoutRows()
         {
-            return new Label { Text = text, AutoSize = true, Margin = new Padding(6, 9, 3, 3) };
-        }
-
-        void LayoutCards()
-        {
-            if (cardsPanel == null || cards.Count == 0) return;
-            int avail = cardsPanel.ClientSize.Width - cardsPanel.Padding.Horizontal - SystemInformation.VerticalScrollBarWidth - 2;
-            int cols = avail >= 780 ? 2 : 1;
-            int w = avail / cols - 12;
-            if (w < 200) return;
-            cardsPanel.SuspendLayout();
-            foreach (var c in cards) c.LayoutFor(w);
-            for (int i = 0; i < cards.Count; i += cols)
-            {
-                int h = 0;
-                for (int j = i; j < Math.Min(i + cols, cards.Count); j++) h = Math.Max(h, cards[j].Height);
-                for (int j = i; j < Math.Min(i + cols, cards.Count); j++) cards[j].Height = h;
-            }
-            cardsPanel.ResumeLayout();
+            if (rowsPanel == null || cards.Count == 0) return;
+            int w = Math.Min(900, rowsPanel.ClientSize.Width - SystemInformation.VerticalScrollBarWidth - 2);
+            if (w < 300) return;
+            rowsPanel.SuspendLayout();
+            foreach (var h in headers) h.LayoutFor(w, h.Tag is bool && (bool)h.Tag);
+            foreach (var r in cards) r.LayoutFor(w);
+            rowsPanel.ResumeLayout();
         }
 
         // ---------- Theme ----------
@@ -488,36 +597,40 @@ namespace ArkProfileEditor
         {
             SuspendLayout();
             Theme.Apply(this);
-            cardsPanel.BackColor = Theme.Back;
             StyleGrid();
+            ShowTab(quickTabButton.Checked);
             UpdateGameState();
             ResumeLayout();
             Theme.TitleBar(this);
-            Theme.Scrollbars(cardsPanel);
+            Theme.Scrollbars(rowsPanel);
+            Theme.Scrollbars(sidebarFlow);
             Theme.Scrollbars(grid);
             Invalidate(true);
         }
 
         void StyleGrid()
         {
-            grid.BackgroundColor = Theme.Surface;
+            grid.BackgroundColor = Theme.Back;
             grid.GridColor = Theme.Border;
-            grid.DefaultCellStyle.BackColor = Theme.Surface;
+            grid.DefaultCellStyle.BackColor = Theme.Back;
             grid.DefaultCellStyle.ForeColor = Theme.Text;
             grid.DefaultCellStyle.SelectionBackColor = Theme.Selection;
             grid.DefaultCellStyle.SelectionForeColor = Theme.Text;
-            grid.AlternatingRowsDefaultCellStyle.BackColor = Theme.Alt;
-            grid.ColumnHeadersDefaultCellStyle.BackColor = Theme.Back;
+            grid.DefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
+            grid.AlternatingRowsDefaultCellStyle.BackColor = Theme.Back;
+            grid.ColumnHeadersDefaultCellStyle.BackColor = Theme.Surface;
             grid.ColumnHeadersDefaultCellStyle.ForeColor = Theme.Text;
-            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Theme.Back;
-            grid.ColumnHeadersDefaultCellStyle.Font = new Font(Font, FontStyle.Bold);
-            grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Theme.Surface;
+            grid.ColumnHeadersDefaultCellStyle.Font = Fonts.Display(12.5f);
+            grid.ColumnHeadersDefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
+            grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
             grid.RowHeadersDefaultCellStyle.BackColor = Theme.Back;
-            grid.RowHeadersDefaultCellStyle.SelectionBackColor = Theme.Selection;
-            grid.RowHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+            grid.RowHeadersDefaultCellStyle.SelectionBackColor = Theme.Accent;
+            grid.RowHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
             grid.Columns["Category"].DefaultCellStyle.ForeColor = Theme.Muted;
-            grid.Columns["Desc"].DefaultCellStyle.ForeColor = Theme.Text;
+            grid.Columns["Desc"].DefaultCellStyle.ForeColor = Theme.Muted;
             grid.Columns["Pvp"].DefaultCellStyle.ForeColor = Theme.Warn;
+            grid.Columns["Pvp"].DefaultCellStyle.Font = Fonts.Display(12.5f);
             foreach (DataGridViewRow r in grid.Rows)
                 if (!r.IsNewRow) StyleRow(r);
         }
@@ -530,7 +643,7 @@ namespace ArkProfileEditor
             DataGridViewRow cap = FindRow("FrameRateCap");
             string capText = cap != null && IsOn(cap) ? Convert.ToString(cap.Cells["Value"].Value) : null;
             fpsNote.Text = capText != null ? "Current cap: " + capText + " FPS" : "No FPS cap set";
-            LayoutCards();
+            LayoutRows();
         }
 
         CheckState StateOf(QuickToggle t)
@@ -569,7 +682,7 @@ namespace ArkProfileEditor
             }
         }
 
-        void ToggleQuick(ToggleCard card)
+        void ToggleQuick(ToggleRow card)
         {
             if (profile == null) return;
             CommitGridEdit();
@@ -617,6 +730,7 @@ namespace ArkProfileEditor
                 }
             }
             presetBox.SelectedIndex = index;
+            presetBox.Height = Math.Min(6, Math.Max(3, presetBox.Items.Count)) * presetBox.ItemHeight + 2;
             UpdatePresetNote();
         }
 
@@ -779,7 +893,7 @@ namespace ArkProfileEditor
             try
             {
                 filePath = path;
-                pathBox.Text = path;
+                ShowPath(path);
                 grid.Rows.Clear();
                 profile = null;
                 if (File.Exists(path))
@@ -1212,22 +1326,25 @@ namespace ArkProfileEditor
             restoreButton.Enabled = !gameRunning;
             bannerRestoreButton.Enabled = !gameRunning;
 
-            if (gameRunning)
+            if (gameRunning && pendingSave)
             {
-                statusLabel.Text = pendingSave
-                    ? "ARK is running - your changes will save automatically when the game closes. Keep this window open."
-                    : "ARK is running - make changes and press Save; they'll be written when the game closes.";
-                statusLabel.ForeColor = pendingSave ? Theme.Partial : Theme.Bad;
+                statusPill.Set("Waiting for ARK to close", Theme.Accent);
+                statusNote.Text = "Keep this window open. Your changes are written a few seconds after the game closes.";
+            }
+            else if (gameRunning)
+            {
+                statusPill.Set("ARK is running", Theme.Warn);
+                statusNote.Text = "You can still make changes. They're written when the game closes.";
             }
             else if (profile == null)
             {
-                statusLabel.Text = "Game file not found - click 'Find automatically' or 'Browse...' (ARK\\Engine\\Config\\BaseDeviceProfiles.ini).";
-                statusLabel.ForeColor = Theme.Partial;
+                statusPill.Set("Game file not found", Theme.Warn);
+                statusNote.Text = "Use Find automatically or Browse in the sidebar to pick BaseDeviceProfiles.ini.";
             }
             else
             {
-                statusLabel.Text = "ARK is closed - make your changes and press Save.";
-                statusLabel.ForeColor = Theme.Good;
+                statusPill.Set("ARK is closed", Theme.Good);
+                statusNote.Text = "Changes are written when you press Save.";
             }
         }
 
