@@ -16,7 +16,6 @@ namespace ArkProfileEditor
         public ToggleCard(QuickToggle toggle, Font baseFont)
         {
             Toggle = toggle;
-            BackColor = Color.White;
             Margin = new Padding(6);
             Cursor = Cursors.Hand;
             DoubleBuffered = true;
@@ -26,12 +25,12 @@ namespace ArkProfileEditor
                 Text = toggle.Title, AutoSize = true, AutoCheck = false, ThreeState = true,
                 Font = new Font(baseFont.FontFamily, 10.5f, FontStyle.Bold), Cursor = Cursors.Hand,
             };
-            desc = new Label { Text = toggle.Description, AutoSize = true, ForeColor = Color.FromArgb(55, 55, 60) };
+            desc = new Label { Text = toggle.Description, AutoSize = true };
             state = new Label { AutoSize = true, Font = new Font(baseFont, FontStyle.Bold) };
             warn = new Label
             {
                 Text = "PvP: changes what you can see. Can count as an exploit on official servers.",
-                AutoSize = true, ForeColor = Color.FromArgb(185, 85, 0), Visible = toggle.PvpWarning,
+                AutoSize = true, Visible = toggle.PvpWarning,
             };
             Controls.Add(box);
             Controls.Add(desc);
@@ -48,11 +47,26 @@ namespace ArkProfileEditor
             Paint += delegate (object s, PaintEventArgs e)
             {
                 using (var bar = new SolidBrush(Toggle.Accent)) e.Graphics.FillRectangle(bar, 0, 0, 6, Height);
-                using (var pen = new Pen(Color.FromArgb(222, 225, 230))) e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+                using (var pen = new Pen(Theme.Border)) e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
             };
+            ApplyTheme();
         }
 
         public CheckState State { get { return box.CheckState; } }
+
+        public void ApplyTheme()
+        {
+            BackColor = Theme.Surface;
+            box.ForeColor = Theme.Text;
+            box.BackColor = Color.Transparent;
+            desc.ForeColor = Theme.Text;
+            desc.BackColor = Color.Transparent;
+            state.BackColor = Color.Transparent;
+            warn.ForeColor = Theme.Warn;
+            warn.BackColor = Color.Transparent;
+            SetState(box.CheckState);
+            Invalidate();
+        }
 
         public void SetState(CheckState s)
         {
@@ -60,17 +74,17 @@ namespace ArkProfileEditor
             if (s == CheckState.Checked)
             {
                 state.Text = "On";
-                state.ForeColor = Color.SeaGreen;
+                state.ForeColor = Theme.Good;
             }
             else if (s == CheckState.Unchecked)
             {
                 state.Text = "Off - ARK's normal setting";
-                state.ForeColor = Color.Gray;
+                state.ForeColor = Theme.Muted;
             }
             else
             {
                 state.Text = "Partly on - click to turn it fully on";
-                state.ForeColor = Color.DarkOrange;
+                state.ForeColor = Theme.Partial;
             }
         }
 

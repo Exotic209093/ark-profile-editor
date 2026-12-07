@@ -70,18 +70,32 @@ namespace ArkProfileEditor
             if (s < 0) return list;
             for (int i = s + 1; i < e; i++)
             {
-                Match m = CVarRe.Match(Lines[i]);
-                if (!m.Success) continue;
-                string body = m.Groups[2].Value;
-                int eq = body.IndexOf('=');
-                var entry = new CVarEntry();
-                entry.Enabled = !m.Groups[1].Success;
-                entry.HasEquals = eq >= 0;
-                entry.Key = eq >= 0 ? body.Substring(0, eq) : body;
-                entry.Value = eq >= 0 ? body.Substring(eq + 1) : "";
-                list.Add(entry);
+                CVarEntry entry = ParseLine(Lines[i]);
+                if (entry != null) list.Add(entry);
             }
             return list;
+        }
+
+        // Parses "+CVars=Key=Value" or ";+CVars=Key=Value" (turned off). Returns null for any other line.
+        public static CVarEntry ParseLine(string line)
+        {
+            Match m = CVarRe.Match(line ?? "");
+            if (!m.Success) return null;
+            string body = m.Groups[2].Value;
+            int eq = body.IndexOf('=');
+            var entry = new CVarEntry();
+            entry.Enabled = !m.Groups[1].Success;
+            entry.HasEquals = eq >= 0;
+            entry.Key = eq >= 0 ? body.Substring(0, eq) : body;
+            entry.Value = eq >= 0 ? body.Substring(eq + 1) : "";
+            return entry;
+        }
+
+        public static string FormatLine(CVarEntry x)
+        {
+            string line = (x.Enabled ? "" : ";") + "+CVars=" + x.Key;
+            if (x.HasEquals || x.Value.Length > 0) line += "=" + x.Value;
+            return line;
         }
 
         public void WriteCVars(List<CVarEntry> entries)
@@ -114,14 +128,7 @@ namespace ArkProfileEditor
                 while (insertAt > 0 && kept[insertAt - 1].Trim() == "") insertAt--;
             }
 
-            var generated = new List<string>();
-            foreach (var x in entries)
-            {
-                string line = (x.Enabled ? "" : ";") + "+CVars=" + x.Key;
-                if (x.HasEquals || x.Value.Length > 0) line += "=" + x.Value;
-                generated.Add(line);
-            }
-            kept.InsertRange(insertAt, generated);
+            kept.InsertRange(insertAt, entries.Select(FormatLine));
             Lines.RemoveRange(s + 1, e - s - 1);
             Lines.InsertRange(s + 1, kept);
         }

@@ -16,6 +16,30 @@ namespace ArkProfileEditor
 
         public static string Find(out string source)
         {
+            string found = FindRaw(out source);
+            return found != null ? ProperCase(found) : null;
+        }
+
+        // Steam stores its path in lower case; rebuild it with the real folder-name casing for display.
+        static string ProperCase(string path)
+        {
+            try
+            {
+                string[] parts = path.Split('\\');
+                string current = parts[0].ToUpperInvariant() + "\\";
+                for (int i = 1; i < parts.Length; i++)
+                {
+                    if (parts[i].Length == 0) continue;
+                    string[] match = Directory.GetFileSystemEntries(current, parts[i]);
+                    current = match.Length == 1 ? match[0] : Path.Combine(current, parts[i]);
+                }
+                return File.Exists(current) ? current : path;
+            }
+            catch { return path; }
+        }
+
+        static string FindRaw(out string source)
+        {
             foreach (string lib in SteamLibraries())
             {
                 string installDir = "ARK";
@@ -33,9 +57,9 @@ namespace ArkProfileEditor
                 if (File.Exists(p)) { source = "Steam"; return p; }
             }
 
-            foreach (string dir in EpicInstallDirs())
+            foreach (string[] epic in EpicInstalls())
             {
-                string p = Path.Combine(dir, RelPath);
+                string p = Path.Combine(epic[0], RelPath);
                 if (File.Exists(p)) { source = "Epic Games"; return p; }
             }
 
@@ -96,25 +120,49 @@ namespace ArkProfileEditor
             return libs;
         }
 
-        static IEnumerable<string> EpicInstallDirs()
+        // Returns how to start the game that owns this ini: a Steam or Epic launch link, or the game exe.
+        public static string LaunchTarget(string iniPath)
         {
-            var dirs = new List<string>();
+            try
+            {
+                string root = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(iniPath)));
+                if (root == null) return null;
+                if (root.IndexOf(@"\steamapps\common\", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return "steam://rungameid/" + SteamAppId;
+                foreach (string[] epic in EpicInstalls())
+                {
+                    if (string.Equals(epic[0].TrimEnd('\\'), root.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) && epic[1].Length > 0)
+                        return "com.epicgames.launcher://apps/" + epic[1] + "?action=launch&silent=true";
+                }
+                string exe = Path.Combine(root, @"ShooterGame\Binaries\Win64\ShooterGame.exe");
+                if (File.Exists(exe)) return exe;
+            }
+            catch { }
+            return null;
+        }
+
+        // Each item: { install folder, Epic app name }.
+        static List<string[]> EpicInstalls()
+        {
+            var list = new List<string[]>();
             try
             {
                 string manifests = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
                     @"Epic\EpicGamesLauncher\Data\Manifests");
-                if (!Directory.Exists(manifests)) return dirs;
+                if (!Directory.Exists(manifests)) return list;
                 foreach (string f in Directory.GetFiles(manifests, "*.item"))
                 {
                     string text = File.ReadAllText(f);
                     if (text.IndexOf("Survival Evolved", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    Match m = Regex.Match(text, "\"InstallLocation\"\\s*:\\s*\"([^\"]+)\"");
-                    if (m.Success) dirs.Add(m.Groups[1].Value.Replace(@"\\", @"\").Replace('/', '\\'));
+                    Match dir = Regex.Match(text, "\"InstallLocation\"\\s*:\\s*\"([^\"]+)\"");
+                    Match app = Regex.Match(text, "\"AppName\"\\s*:\\s*\"([^\"]+)\"");
+                    if (dir.Success)
+                        list.Add(new[] { dir.Groups[1].Value.Replace(@"\\", @"\").Replace('/', '\\'), app.Success ? app.Groups[1].Value : "" });
                 }
             }
             catch { }
-            return dirs;
+            return list;
         }
 
         static void AddRegistryPath(List<string> list, string key, string value)

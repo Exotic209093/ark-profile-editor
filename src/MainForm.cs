@@ -5,68 +5,87 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 namespace ArkProfileEditor
 {
-    public class MainForm : Form
+    public partial class MainForm : Form
     {
         const string DefaultPath = @"C:\Program Files (x86)\Steam\steamapps\common\ARK\Engine\Config\BaseDeviceProfiles.ini";
         const string AllCategory = "All settings";
         const string OffCategory = "Turned off only";
         const string PvpCategory = "PvP-sensitive only";
         const int MaxTimestampedBackups = 30;
+        const int AutoSaveDelaySeconds = 3;
 
-        static readonly string AppDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ArkProfileEditor");
-        static readonly string SettingsFile = Path.Combine(AppDir, "settings.txt");
-        static readonly string BackupDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ARK Profile Editor Backups");
-
+        readonly AppSettings settings;
         string filePath;
         ProfileFile profile;
-        bool dirty, loading, gameRunning;
+        bool dirty, loading, gameRunning, pendingSave, saving, themeReady, bannerShown, testMode;
+        DateTime exitSeenAt = DateTime.MinValue;
+        DateTime lastResetCheck = DateTime.MinValue;
         int monitorHz;
         string screenshotPath, screenshotTab;
 
         TextBox pathBox, searchBox;
-        Label statusLabel, infoLabel, detailsLabel, fpsNote;
-        TabControl tabs;
-        TabPage quickTab, advancedTab;
+        Label statusLabel, infoLabel, detailsLabel, fpsNote, bannerLabel, presetNote, versionLabel;
+        LinkLabel updateLink;
+        Panel banner, contentHost, quickPanel, advancedPanel;
+        RadioButton quickTabButton, advancedTabButton;
         FlowLayoutPanel cardsPanel;
         readonly List<ToggleCard> cards = new List<ToggleCard>();
         DataGridView grid;
-        ComboBox categoryBox;
+        ComboBox categoryBox, presetBox, themeBox;
         NumericUpDown fpsBox;
-        Button matchMonitorButton, saveButton, restoreButton, reloadButton;
+        Button matchMonitorButton, saveButton, restoreButton, reloadButton, launchButton, bannerRestoreButton, presetDeleteButton;
         CheckBox readOnlyBox;
         Timer gameTimer;
 
-        public MainForm()
+        public MainForm(string themeOverride)
         {
+            settings = AppSettings.Load();
+            Theme.Set(themeOverride ?? settings.Theme);
+
             Text = "ARK Profile Editor";
             Width = 1180;
-            Height = 800;
-            MinimumSize = new Size(820, 560);
+            Height = 860;
+            MinimumSize = new Size(860, 600);
             StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Segoe UI", 9f);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             monitorHz = Display.RefreshRate();
             BuildUi();
+            ApplyTheme();
+            themeReady = true;
 
             gameTimer = new Timer();
-            gameTimer.Interval = 2000;
+            gameTimer.Interval = 1000;
             gameTimer.Tick += delegate { UpdateGameState(); };
             gameTimer.Start();
 
             Load += delegate
             {
                 InitialLoad();
-                EnsureOriginalBackup();
+                if (screenshotPath == null && !testMode)
+                {
+                    EnsureOriginalBackup();
+                    UpdateChecker.CheckAsync(this, ShowUpdate);
+                }
+            };
+            Activated += delegate
+            {
+                if (screenshotPath == null && (DateTime.Now - lastResetCheck).TotalSeconds > 2) CheckForReset();
             };
             FormClosing += OnFormClosing;
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            Theme.TitleBar(this);
         }
 
         // ---------- Screenshot mode ----------
@@ -80,7 +99,7 @@ namespace ArkProfileEditor
             ShowInTaskbar = false;
             Shown += delegate
             {
-                if (screenshotTab == "advanced") tabs.SelectedTab = advancedTab;
+                if (screenshotTab == "advanced") advancedTabButton.Checked = true;
                 Application.DoEvents();
                 using (var bmp = new Bitmap(Width, Height))
                 {
@@ -88,6 +107,7 @@ namespace ArkProfileEditor
                     bmp.Save(screenshotPath, System.Drawing.Imaging.ImageFormat.Png);
                 }
                 dirty = false;
+                pendingSave = false;
                 Close();
             };
         }
@@ -102,11 +122,7 @@ namespace ArkProfileEditor
         void BuildUi()
         {
             // File row + game status
-            var top = new TableLayoutPanel();
-            top.Dock = DockStyle.Top;
-            top.AutoSize = true;
-            top.ColumnCount = 5;
-            top.Padding = new Padding(8, 8, 8, 2);
+            var top = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 5, Padding = new Padding(8, 8, 8, 2) };
             top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -132,55 +148,151 @@ namespace ArkProfileEditor
             top.Controls.Add(statusLabel, 0, 1);
             top.SetColumnSpan(statusLabel, 5);
 
-            tabs = new TabControl { Dock = DockStyle.Fill, Padding = new Point(14, 5) };
-            quickTab = new TabPage("Quick toggles");
-            advancedTab = new TabPage("All settings (advanced)");
-            tabs.TabPages.Add(quickTab);
-            tabs.TabPages.Add(advancedTab);
-            tabs.SelectedIndexChanged += delegate
+            // "Your tweaks were reset" banner
+            banner = new Panel { Dock = DockStyle.Top, Height = 42, Visible = false, Tag = "banner" };
+            var bannerFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(8, 4, 8, 4), Tag = "banner", WrapContents = false };
+            bannerLabel = new Label
             {
-                CommitGridEdit();
-                if (tabs.SelectedTab == quickTab) RefreshQuick();
-                else ApplyFilter();
+                AutoSize = true, Margin = new Padding(3, 8, 12, 3), Tag = "banner",
+                Text = "Your tweaks were reset: the game file changed since you last saved here (usually Steam 'Verify integrity' or a game update).",
             };
-            BuildQuickTab();
-            BuildAdvancedTab();
+            bannerLabel.Font = new Font(Font, FontStyle.Bold);
+            bannerRestoreButton = new Button { Text = "Put my tweaks back", AutoSize = true, Tag = "accent" };
+            bannerRestoreButton.Click += delegate { PutTweaksBack(); };
+            var keepButton = new Button { Text = "Keep the current file", AutoSize = true };
+            keepButton.Click += delegate { KeepCurrentFile(); };
+            bannerFlow.Controls.Add(bannerLabel);
+            bannerFlow.Controls.Add(bannerRestoreButton);
+            bannerFlow.Controls.Add(keepButton);
+            banner.Controls.Add(bannerFlow);
 
-            // Bottom bar
-            var bottom = new FlowLayoutPanel();
-            bottom.Dock = DockStyle.Bottom;
-            bottom.AutoSize = true;
-            bottom.FlowDirection = FlowDirection.RightToLeft;
-            bottom.Padding = new Padding(8, 4, 8, 8);
-            saveButton = new Button { Text = "Save", AutoSize = true, MinimumSize = new Size(90, 30) };
+            // Presets row
+            var presetRow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 2, 8, 2) };
+            var presetTitle = MakeLabel("Preset:");
+            presetTitle.Font = new Font(Font, FontStyle.Bold);
+            presetRow.Controls.Add(presetTitle);
+            presetBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250, Margin = new Padding(3, 5, 3, 3) };
+            presetBox.SelectedIndexChanged += delegate { UpdatePresetNote(); };
+            presetRow.Controls.Add(presetBox);
+            var applyPreset = new Button { Text = "Apply", AutoSize = true };
+            applyPreset.Click += delegate { ApplySelectedPreset(); };
+            presetRow.Controls.Add(applyPreset);
+            var savePreset = new Button { Text = "Save current as...", AutoSize = true };
+            savePreset.Click += delegate { SavePresetAs(); };
+            presetRow.Controls.Add(savePreset);
+            presetDeleteButton = new Button { Text = "Delete", AutoSize = true };
+            presetDeleteButton.Click += delegate { DeletePreset(); };
+            presetRow.Controls.Add(presetDeleteButton);
+            var importPreset = new Button { Text = "Import...", AutoSize = true };
+            importPreset.Click += delegate { ImportPreset(); };
+            presetRow.Controls.Add(importPreset);
+            var exportPreset = new Button { Text = "Export current...", AutoSize = true };
+            exportPreset.Click += delegate { ExportPreset(); };
+            presetRow.Controls.Add(exportPreset);
+            presetNote = MakeLabel("");
+            presetNote.Tag = "muted";
+            presetNote.MaximumSize = new Size(420, 0);
+            presetRow.Controls.Add(presetNote);
+            ReloadPresets(null);
+
+            // Tab bar
+            var tabBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 4, 8, 0) };
+            quickTabButton = MakeTabButton("Quick toggles");
+            advancedTabButton = MakeTabButton("All settings (advanced)");
+            tabBar.Controls.Add(quickTabButton);
+            tabBar.Controls.Add(advancedTabButton);
+            quickTabButton.Checked = true;
+
+            contentHost = new Panel { Dock = DockStyle.Fill };
+            quickPanel = new Panel { Dock = DockStyle.Fill };
+            advancedPanel = new Panel { Dock = DockStyle.Fill, Visible = false };
+            contentHost.Controls.Add(quickPanel);
+            contentHost.Controls.Add(advancedPanel);
+            BuildQuickPanel();
+            BuildAdvancedPanel();
+
+            // Bottom bar: version/update/theme on the left, actions on the right
+            var bottom = new TableLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, ColumnCount = 2, Padding = new Padding(8, 4, 8, 8) };
+            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            var left = new FlowLayoutPanel { AutoSize = true, Anchor = AnchorStyles.Left, WrapContents = false };
+            versionLabel = MakeLabel("v" + UpdateChecker.Current);
+            versionLabel.Tag = "muted";
+            left.Controls.Add(versionLabel);
+            updateLink = new LinkLabel { AutoSize = true, Margin = new Padding(6, 9, 3, 3), Visible = false };
+            updateLink.LinkClicked += delegate { OpenUrl(updateLink.Tag as string); };
+            left.Controls.Add(updateLink);
+            left.Controls.Add(MakeLabel("Theme:"));
+            themeBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 80, Margin = new Padding(3, 5, 3, 3) };
+            themeBox.Items.AddRange(new object[] { "Auto", "Light", "Dark" });
+            themeBox.SelectedIndex = settings.Theme == "light" ? 1 : settings.Theme == "dark" ? 2 : 0;
+            themeBox.SelectedIndexChanged += delegate { ChangeTheme(); };
+            left.Controls.Add(themeBox);
+            bottom.Controls.Add(left, 0, 0);
+
+            var right = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, WrapContents = false };
+            saveButton = new Button { Text = "Save", AutoSize = true, MinimumSize = new Size(100, 32), Tag = "accent" };
             saveButton.Font = new Font(Font, FontStyle.Bold);
             saveButton.Click += delegate { SaveFile(); };
-            bottom.Controls.Add(saveButton);
-            reloadButton = new Button { Text = "Reload", AutoSize = true, MinimumSize = new Size(80, 30) };
+            right.Controls.Add(saveButton);
+            launchButton = new Button { Text = "Launch ARK", AutoSize = true, MinimumSize = new Size(90, 32) };
+            launchButton.Click += delegate { LaunchGame(); };
+            right.Controls.Add(launchButton);
+            reloadButton = new Button { Text = "Reload", AutoSize = true, MinimumSize = new Size(70, 32) };
             reloadButton.Click += delegate
             {
                 if (!dirty || Confirm("Discard your unsaved changes and reload the file?")) LoadFile(filePath);
             };
-            bottom.Controls.Add(reloadButton);
-            restoreButton = new Button { Text = "Restore backup...", AutoSize = true, MinimumSize = new Size(80, 30) };
+            right.Controls.Add(reloadButton);
+            restoreButton = new Button { Text = "Restore backup...", AutoSize = true, MinimumSize = new Size(80, 32) };
             restoreButton.Click += delegate { RestoreBackup(); };
-            bottom.Controls.Add(restoreButton);
-            readOnlyBox = new CheckBox { Text = "Keep file read-only", AutoSize = true, Checked = true, Margin = new Padding(12, 8, 12, 3) };
+            right.Controls.Add(restoreButton);
+            readOnlyBox = new CheckBox { Text = "Keep file read-only", AutoSize = true, Checked = true, Margin = new Padding(12, 9, 12, 3) };
             readOnlyBox.CheckedChanged += delegate { ApplyReadOnlyNow(); };
-            bottom.Controls.Add(readOnlyBox);
-            infoLabel = new Label { AutoSize = true, Margin = new Padding(3, 8, 3, 3), ForeColor = Color.DimGray };
-            bottom.Controls.Add(infoLabel);
+            right.Controls.Add(readOnlyBox);
+            infoLabel = new Label { AutoSize = true, Margin = new Padding(3, 9, 3, 3), Tag = "muted" };
+            right.Controls.Add(infoLabel);
+            bottom.Controls.Add(right, 1, 0);
 
-            Controls.Add(tabs);
+            Controls.Add(contentHost);
+            Controls.Add(tabBar);
+            Controls.Add(presetRow);
+            Controls.Add(banner);
             Controls.Add(top);
             Controls.Add(bottom);
-            tabs.BringToFront();
+            contentHost.BringToFront();
         }
 
-        void BuildQuickTab()
+        RadioButton MakeTabButton(string text)
         {
-            quickTab.BackColor = Color.FromArgb(240, 242, 245);
+            var rb = new RadioButton
+            {
+                Text = text, Appearance = Appearance.Button, AutoSize = true, MinimumSize = new Size(170, 32),
+                TextAlign = ContentAlignment.MiddleCenter, Margin = new Padding(0, 0, 4, 0), Cursor = Cursors.Hand,
+            };
+            rb.Font = new Font(Font, FontStyle.Bold);
+            rb.CheckedChanged += delegate
+            {
+                if (!rb.Checked) return;
+                ShowTab(rb == quickTabButton);
+            };
+            return rb;
+        }
 
+        void ShowTab(bool quick)
+        {
+            if (quickPanel == null || advancedPanel == null) return;
+            CommitGridEdit();
+            quickPanel.Visible = quick;
+            advancedPanel.Visible = !quick;
+            if (quick) RefreshQuick();
+            else ApplyFilter();
+            foreach (var rb in new[] { quickTabButton, advancedTabButton })
+                if (rb != null) Theme.Apply(rb);
+        }
+
+        void BuildQuickPanel()
+        {
             var fpsRow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 8, 8, 0) };
             var fpsTitle = MakeLabel("FPS cap:");
             fpsTitle.Font = new Font(Font.FontFamily, 10.5f, FontStyle.Bold);
@@ -190,8 +302,7 @@ namespace ArkProfileEditor
             var applyFps = new Button { Text = "Apply", AutoSize = true };
             applyFps.Click += delegate { ApplyFps((int)fpsBox.Value); };
             fpsRow.Controls.Add(applyFps);
-            matchMonitorButton = new Button { AutoSize = true, Visible = monitorHz > 0 };
-            matchMonitorButton.Text = "Match my monitor (" + monitorHz + " Hz)";
+            matchMonitorButton = new Button { AutoSize = true, Visible = monitorHz > 0, Text = "Match my monitor (" + monitorHz + " Hz)" };
             matchMonitorButton.Click += delegate
             {
                 fpsBox.Value = Math.Max(fpsBox.Minimum, Math.Min(fpsBox.Maximum, monitorHz));
@@ -199,22 +310,17 @@ namespace ArkProfileEditor
             };
             fpsRow.Controls.Add(matchMonitorButton);
             fpsNote = MakeLabel("");
-            fpsNote.ForeColor = Color.DimGray;
+            fpsNote.Tag = "muted";
             fpsRow.Controls.Add(fpsNote);
 
             var note = new Label
             {
                 Text = "Click a tile to switch it on or off, then press Save. Off = ARK's normal setting. "
                     + "The text says what each setting is meant to do; ARK ignores a few lines, so check in game.",
-                Dock = DockStyle.Top, AutoSize = false, Height = 26, ForeColor = Color.DimGray,
-                Padding = new Padding(12, 6, 8, 0),
+                Dock = DockStyle.Top, AutoSize = false, Height = 26, Tag = "muted", Padding = new Padding(12, 6, 8, 0),
             };
 
-            cardsPanel = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true,
-                Padding = new Padding(6, 2, 6, 6), BackColor = quickTab.BackColor,
-            };
+            cardsPanel = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true, Padding = new Padding(6, 2, 6, 6) };
             foreach (QuickToggle t in QuickToggles.All)
             {
                 var card = new ToggleCard(t, Font);
@@ -224,17 +330,17 @@ namespace ArkProfileEditor
             }
             cardsPanel.Resize += delegate { LayoutCards(); };
 
-            quickTab.Controls.Add(cardsPanel);
-            quickTab.Controls.Add(note);
-            quickTab.Controls.Add(fpsRow);
+            quickPanel.Controls.Add(cardsPanel);
+            quickPanel.Controls.Add(note);
+            quickPanel.Controls.Add(fpsRow);
             cardsPanel.BringToFront();
         }
 
-        void BuildAdvancedTab()
+        void BuildAdvancedPanel()
         {
-            var filters = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 4, 8, 4) };
+            var filters = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 6, 8, 4) };
             filters.Controls.Add(MakeLabel("Show:"));
-            categoryBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 160 };
+            categoryBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 160, Margin = new Padding(3, 5, 3, 3) };
             categoryBox.Items.Add(AllCategory);
             categoryBox.Items.AddRange(Describe.Categories);
             categoryBox.Items.Add(OffCategory);
@@ -243,7 +349,7 @@ namespace ArkProfileEditor
             categoryBox.SelectedIndexChanged += delegate { ApplyFilter(); };
             filters.Controls.Add(categoryBox);
             filters.Controls.Add(MakeLabel("Search:"));
-            searchBox = new TextBox { Width = 180 };
+            searchBox = new TextBox { Width = 180, Margin = new Padding(3, 6, 3, 3) };
             searchBox.TextChanged += delegate { ApplyFilter(); };
             filters.Controls.Add(searchBox);
             var enableShown = new Button { Text = "Turn on shown", AutoSize = true };
@@ -253,17 +359,13 @@ namespace ArkProfileEditor
             disableShown.Click += delegate { SetShownEnabled(false); };
             filters.Controls.Add(disableShown);
 
-            grid = new DataGridView();
-            grid.Dock = DockStyle.Fill;
-            grid.AutoGenerateColumns = false;
-            grid.AllowUserToAddRows = true;
-            grid.AllowUserToDeleteRows = true;
-            grid.AllowUserToResizeRows = false;
-            grid.RowHeadersWidth = 28;
-            grid.BackgroundColor = SystemColors.Window;
-            grid.BorderStyle = BorderStyle.None;
-            grid.EditMode = DataGridViewEditMode.EditOnKeystrokeOrF2;
-            grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(246, 248, 250);
+            grid = new DataGridView
+            {
+                Dock = DockStyle.Fill, AutoGenerateColumns = false, AllowUserToAddRows = true, AllowUserToDeleteRows = true,
+                AllowUserToResizeRows = false, RowHeadersWidth = 28, BorderStyle = BorderStyle.None,
+                EditMode = DataGridViewEditMode.EditOnKeystrokeOrF2, EnableHeadersVisualStyles = false,
+                ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing, ColumnHeadersHeight = 30,
+            };
             grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "On", HeaderText = "On", Width = 40 });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Category", HeaderText = "Category", ReadOnly = true, Width = 115 });
             grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Key", HeaderText = "Setting", Width = 260 });
@@ -274,11 +376,7 @@ namespace ArkProfileEditor
                 Name = "Desc", HeaderText = "What it does in ARK", ReadOnly = true,
                 AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
             });
-            grid.Columns["Category"].DefaultCellStyle.ForeColor = Color.DimGray;
-            grid.Columns["Desc"].DefaultCellStyle.ForeColor = Color.FromArgb(55, 55, 60);
-            grid.Columns["Pvp"].DefaultCellStyle.ForeColor = Color.FromArgb(185, 85, 0);
             grid.Columns["Pvp"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-
             grid.CurrentCellDirtyStateChanged += delegate
             {
                 if (grid.IsCurrentCellDirty && grid.CurrentCell is DataGridViewCheckBoxCell)
@@ -289,23 +387,18 @@ namespace ArkProfileEditor
             grid.DefaultValuesNeeded += delegate (object s, DataGridViewRowEventArgs e) { e.Row.Cells["On"].Value = true; };
             grid.UserDeletedRow += delegate { if (!loading) SetDirty(true); };
 
-            detailsLabel = new Label
-            {
-                Dock = DockStyle.Bottom, AutoSize = false, Height = 58, BackColor = Color.White,
-                Padding = new Padding(10, 6, 10, 6), ForeColor = Color.FromArgb(40, 40, 45),
-            };
+            detailsLabel = new Label { Dock = DockStyle.Bottom, AutoSize = false, Height = 58, Tag = "surface", Padding = new Padding(10, 6, 10, 6) };
             var hint = new Label
             {
                 Text = "Untick a setting to turn it off (ARK uses its normal value). Double-click a Value to edit it. "
                     + "Add rows at the bottom; select a row and press Delete to remove it.",
-                Dock = DockStyle.Bottom, AutoSize = false, Height = 22, ForeColor = Color.DimGray,
-                Padding = new Padding(10, 4, 8, 0),
+                Dock = DockStyle.Bottom, AutoSize = false, Height = 22, Tag = "muted", Padding = new Padding(10, 4, 8, 0),
             };
 
-            advancedTab.Controls.Add(grid);
-            advancedTab.Controls.Add(detailsLabel);
-            advancedTab.Controls.Add(hint);
-            advancedTab.Controls.Add(filters);
+            advancedPanel.Controls.Add(grid);
+            advancedPanel.Controls.Add(detailsLabel);
+            advancedPanel.Controls.Add(hint);
+            advancedPanel.Controls.Add(filters);
             grid.BringToFront();
             ShowDetails();
         }
@@ -331,6 +424,56 @@ namespace ArkProfileEditor
                 for (int j = i; j < Math.Min(i + cols, cards.Count); j++) cards[j].Height = h;
             }
             cardsPanel.ResumeLayout();
+        }
+
+        // ---------- Theme ----------
+
+        void ChangeTheme()
+        {
+            if (!themeReady) return;
+            string mode = themeBox.SelectedIndex == 1 ? "light" : themeBox.SelectedIndex == 2 ? "dark" : "auto";
+            settings.Theme = mode;
+            settings.Save();
+            Theme.Set(mode);
+            ApplyTheme();
+        }
+
+        void ApplyTheme()
+        {
+            SuspendLayout();
+            Theme.Apply(this);
+            cardsPanel.BackColor = Theme.Back;
+            StyleGrid();
+            UpdateGameState();
+            ResumeLayout();
+            Theme.TitleBar(this);
+            Theme.Scrollbars(cardsPanel);
+            Theme.Scrollbars(grid);
+            Invalidate(true);
+        }
+
+        void StyleGrid()
+        {
+            grid.BackgroundColor = Theme.Surface;
+            grid.GridColor = Theme.Border;
+            grid.DefaultCellStyle.BackColor = Theme.Surface;
+            grid.DefaultCellStyle.ForeColor = Theme.Text;
+            grid.DefaultCellStyle.SelectionBackColor = Theme.Selection;
+            grid.DefaultCellStyle.SelectionForeColor = Theme.Text;
+            grid.AlternatingRowsDefaultCellStyle.BackColor = Theme.Alt;
+            grid.ColumnHeadersDefaultCellStyle.BackColor = Theme.Back;
+            grid.ColumnHeadersDefaultCellStyle.ForeColor = Theme.Text;
+            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Theme.Back;
+            grid.ColumnHeadersDefaultCellStyle.Font = new Font(Font, FontStyle.Bold);
+            grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+            grid.RowHeadersDefaultCellStyle.BackColor = Theme.Back;
+            grid.RowHeadersDefaultCellStyle.SelectionBackColor = Theme.Selection;
+            grid.RowHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+            grid.Columns["Category"].DefaultCellStyle.ForeColor = Theme.Muted;
+            grid.Columns["Desc"].DefaultCellStyle.ForeColor = Theme.Text;
+            grid.Columns["Pvp"].DefaultCellStyle.ForeColor = Theme.Warn;
+            foreach (DataGridViewRow r in grid.Rows)
+                if (!r.IsNewRow) StyleRow(r);
         }
 
         // ---------- Quick toggles ----------
@@ -367,20 +510,25 @@ namespace ArkProfileEditor
                 && Math.Abs(x - y) < 1e-9;
         }
 
+        void SetToggle(QuickToggle t, bool on)
+        {
+            foreach (var kv in t.Settings)
+            {
+                if (on) SetSetting(kv.Key, kv.Value);
+                else
+                {
+                    DataGridViewRow r = FindRow(kv.Key);
+                    if (r != null) r.Cells["On"].Value = false;
+                }
+            }
+        }
+
         void ToggleQuick(ToggleCard card)
         {
             if (profile == null) return;
             CommitGridEdit();
             bool turnOff = card.State == CheckState.Checked;
-            foreach (var kv in card.Toggle.Settings)
-            {
-                if (turnOff)
-                {
-                    DataGridViewRow r = FindRow(kv.Key);
-                    if (r != null) r.Cells["On"].Value = false;
-                }
-                else SetSetting(kv.Key, kv.Value);
-            }
+            SetToggle(card.Toggle, !turnOff);
             SetDirty(true);
             RefreshQuick();
             infoLabel.Text = "'" + card.Toggle.Title + "' turned " + (turnOff ? "off" : "on") + " - press Save to apply.";
@@ -406,14 +554,155 @@ namespace ArkProfileEditor
             infoLabel.Text = "FPS cap set to " + v + " - press Save to apply.";
         }
 
+        // ---------- Presets ----------
+
+        void ReloadPresets(string selectName)
+        {
+            presetBox.Items.Clear();
+            foreach (var p in PresetStore.BuiltIns()) presetBox.Items.Add(p);
+            foreach (var p in PresetStore.LoadUser()) presetBox.Items.Add(p);
+            int index = 0;
+            if (selectName != null)
+            {
+                for (int i = 0; i < presetBox.Items.Count; i++)
+                {
+                    var p = (Preset)presetBox.Items[i];
+                    if (!p.BuiltIn && string.Equals(p.Name, selectName, StringComparison.OrdinalIgnoreCase)) index = i;
+                }
+            }
+            presetBox.SelectedIndex = index;
+            UpdatePresetNote();
+        }
+
+        void UpdatePresetNote()
+        {
+            var p = presetBox.SelectedItem as Preset;
+            presetNote.Text = p != null ? p.Description : "";
+            if (presetDeleteButton != null) presetDeleteButton.Enabled = p != null && !p.BuiltIn;
+        }
+
+        void ApplySelectedPreset()
+        {
+            var p = presetBox.SelectedItem as Preset;
+            if (p == null || profile == null) return;
+            CommitGridEdit();
+            if (p.Kind == Preset.User) ReplaceEntries(p.Entries);
+            else if (p.Kind == Preset.Vanilla)
+            {
+                foreach (DataGridViewRow r in grid.Rows)
+                    if (!r.IsNewRow && Convert.ToString(r.Cells["Category"].Value) != "FPS") r.Cells["On"].Value = false;
+            }
+            else
+            {
+                foreach (QuickToggle t in QuickToggles.All)
+                    SetToggle(t, p.Kind == Preset.Max || !t.PvpWarning);
+                if (p.Kind == Preset.PvpSafe)
+                {
+                    foreach (DataGridViewRow r in grid.Rows)
+                        if (!r.IsNewRow && Describe.IsPvpSensitive(Convert.ToString(r.Cells["Key"].Value))) r.Cells["On"].Value = false;
+                }
+            }
+            SetDirty(true);
+            RefreshQuick();
+            ApplyFilter();
+            infoLabel.Text = "Preset '" + p.Name + "' applied - press Save to write it (Reload undoes it).";
+        }
+
+        void ReplaceEntries(List<CVarEntry> entries)
+        {
+            loading = true;
+            try
+            {
+                grid.Rows.Clear();
+                foreach (var e in entries) AddRow(e.Enabled, e.Key, e.Value, e.HasEquals);
+            }
+            finally { loading = false; }
+        }
+
+        void SavePresetAs()
+        {
+            if (profile == null) return;
+            CommitGridEdit();
+            var current = presetBox.SelectedItem as Preset;
+            string name = PromptForm.Ask(this, "Save preset", "Name for this preset (for example PvP, Farming, Boss fights):",
+                current != null && !current.BuiltIn ? current.Name : "");
+            if (name == null) return;
+            string path = PresetStore.PathFor(name);
+            if (File.Exists(path) && !Confirm("A preset called '" + name + "' already exists. Replace it?")) return;
+            try
+            {
+                Directory.CreateDirectory(Paths.PresetDir);
+                PresetStore.Write(path, name, GatherEntries());
+                ReloadPresets(name);
+                infoLabel.Text = "Saved preset '" + name + "'.";
+            }
+            catch (Exception ex) { ShowError("Could not save the preset", ex); }
+        }
+
+        void DeletePreset()
+        {
+            var p = presetBox.SelectedItem as Preset;
+            if (p == null || p.BuiltIn) return;
+            if (!Confirm("Delete the preset '" + p.Name + "'?")) return;
+            try
+            {
+                File.Delete(PresetStore.PathFor(p.Name));
+                ReloadPresets(null);
+                infoLabel.Text = "Deleted preset '" + p.Name + "'.";
+            }
+            catch (Exception ex) { ShowError("Could not delete the preset", ex); }
+        }
+
+        void ImportPreset()
+        {
+            using (var dlg = new OpenFileDialog())
+            {
+                dlg.Title = "Import a preset or config";
+                dlg.Filter = "Presets and configs (*.arkpreset;*.ini;*.txt)|*.arkpreset;*.ini;*.txt|All files (*.*)|*.*";
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    Preset p = PresetStore.Import(dlg.FileName);
+                    string path = PresetStore.PathFor(p.Name);
+                    if (File.Exists(path) && !Confirm("A preset called '" + p.Name + "' already exists. Replace it?")) return;
+                    Directory.CreateDirectory(Paths.PresetDir);
+                    PresetStore.Write(path, p.Name, p.Entries);
+                    ReloadPresets(p.Name);
+                    if (profile != null && Confirm("Imported '" + p.Name + "' (" + p.Entries.Count + " lines). Apply it now?"))
+                        ApplySelectedPreset();
+                }
+                catch (Exception ex) { ShowError("Could not import that file", ex); }
+            }
+        }
+
+        void ExportPreset()
+        {
+            if (profile == null) return;
+            CommitGridEdit();
+            var current = presetBox.SelectedItem as Preset;
+            string name = current != null && !current.BuiltIn ? current.Name : "My ARK settings";
+            using (var dlg = new SaveFileDialog())
+            {
+                dlg.Title = "Export your current settings";
+                dlg.Filter = "ARK preset (*.arkpreset)|*.arkpreset";
+                dlg.FileName = Path.GetFileName(PresetStore.PathFor(name));
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                try
+                {
+                    PresetStore.Write(dlg.FileName, Path.GetFileNameWithoutExtension(dlg.FileName), GatherEntries());
+                    infoLabel.Text = "Exported to " + Path.GetFileName(dlg.FileName) + ".";
+                }
+                catch (Exception ex) { ShowError("Could not export", ex); }
+            }
+        }
+
         // ---------- Load / save ----------
 
         void InitialLoad()
         {
-            string saved = ReadSavedPath();
-            if (saved != null)
+            if (!string.IsNullOrEmpty(settings.FilePath) && File.Exists(settings.FilePath))
             {
-                LoadFile(saved);
+                LoadFile(settings.FilePath);
                 return;
             }
             AutoFind(false);
@@ -440,6 +729,7 @@ namespace ArkProfileEditor
         void LoadFile(string path)
         {
             loading = true;
+            pendingSave = false;
             try
             {
                 filePath = path;
@@ -455,7 +745,11 @@ namespace ArkProfileEditor
                     DataGridViewRow capRow = FindRow("FrameRateCap");
                     if (capRow != null && int.TryParse(Convert.ToString(capRow.Cells["Value"].Value), out fps))
                         fpsBox.Value = Math.Max(fpsBox.Minimum, Math.Min(fpsBox.Maximum, fps));
-                    SaveSettings();
+                    if (screenshotPath == null)
+                    {
+                        settings.FilePath = path;
+                        settings.Save();
+                    }
                     infoLabel.Text = "Loaded " + (grid.Rows.Count - 1) + " settings.";
                 }
                 else infoLabel.Text = "Game file not found.";
@@ -463,7 +757,7 @@ namespace ArkProfileEditor
             catch (Exception ex)
             {
                 profile = null;
-                MessageBox.Show(this, "Could not read the file:\n\n" + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowError("Could not read the file", ex);
             }
             finally
             {
@@ -471,29 +765,39 @@ namespace ArkProfileEditor
                 SetDirty(false);
                 ApplyFilter();
                 RefreshQuick();
+                CheckForReset();
                 UpdateGameState();
             }
         }
 
+        // Saves now, or - while ARK is running - queues the save for when the game closes.
         bool SaveFile()
         {
-            UpdateGameState();
-            if (gameRunning)
-            {
-                MessageBox.Show(this, "ARK is running. Close the game, then save.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
             if (profile == null) return false;
             if (!CommitGridEdit()) return false;
+            if (IsGameRunning())
+            {
+                if (dirty)
+                {
+                    pendingSave = true;
+                    infoLabel.Text = "ARK is running - your changes will save automatically when it closes.";
+                }
+                UpdateGameState();
+                return false;
+            }
+
+            saving = true;
             try
             {
                 BackupCurrent();
                 profile.WriteCVars(GatherEntries());
-                var fi = new FileInfo(filePath);
-                if (fi.Exists && fi.IsReadOnly) fi.IsReadOnly = false;
+                ClearReadOnly(filePath);
                 profile.Save(filePath);
                 if (readOnlyBox.Checked) new FileInfo(filePath).IsReadOnly = true;
+                WriteSnapshot(File.ReadAllBytes(filePath));
+                pendingSave = false;
                 SetDirty(false);
+                HideBanner();
                 infoLabel.Text = "Saved at " + DateTime.Now.ToString("HH:mm:ss") + ". Start ARK to see the changes.";
                 return true;
             }
@@ -502,10 +806,8 @@ namespace ArkProfileEditor
                 MessageBox.Show(this, "Windows blocked the write. Right-click the app and choose 'Run as administrator', then save again.",
                     Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show(this, "Save failed:\n\n" + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            catch (Exception ex) { ShowError("Save failed", ex); }
+            finally { saving = false; }
             return false;
         }
 
@@ -517,14 +819,120 @@ namespace ArkProfileEditor
                 if (r.IsNewRow) continue;
                 string key = (Convert.ToString(r.Cells["Key"].Value) ?? "").Trim();
                 if (key.Length == 0) continue;
-                var e = new CVarEntry();
-                e.Enabled = IsOn(r);
-                e.Key = key;
-                e.Value = (Convert.ToString(r.Cells["Value"].Value) ?? "").Trim();
-                e.HasEquals = !(r.Tag is bool) || (bool)r.Tag;
-                list.Add(e);
+                list.Add(new CVarEntry
+                {
+                    Enabled = IsOn(r),
+                    Key = key,
+                    Value = (Convert.ToString(r.Cells["Value"].Value) ?? "").Trim(),
+                    HasEquals = !(r.Tag is bool) || (bool)r.Tag,
+                });
             }
             return list;
+        }
+
+        void LaunchGame()
+        {
+            if (profile == null || IsGameRunning()) return;
+            if (dirty)
+            {
+                var answer = MessageBox.Show(this, "Save your changes before starting ARK?", Text,
+                    MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (answer == DialogResult.Cancel) return;
+                if (answer == DialogResult.Yes && !SaveFile()) return;
+            }
+            string target = GameLocator.LaunchTarget(filePath);
+            if (target == null)
+            {
+                MessageBox.Show(this, "Couldn't work out how to start ARK from this folder. Start it from Steam or Epic.",
+                    Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            try
+            {
+                Process.Start(target);
+                infoLabel.Text = "Starting ARK...";
+            }
+            catch (Exception ex) { ShowError("Could not start ARK", ex); }
+        }
+
+        // ---------- Reset detection ----------
+
+        void CheckForReset()
+        {
+            lastResetCheck = DateTime.Now;
+            if (profile == null || dirty || loading || !File.Exists(filePath)) return;
+            try
+            {
+                byte[] current = File.ReadAllBytes(filePath);
+                bool sameFile = string.Equals(settings.LastSavedPath, filePath, StringComparison.OrdinalIgnoreCase);
+                if (sameFile && File.Exists(Paths.SnapshotFile))
+                {
+                    if (current.SequenceEqual(File.ReadAllBytes(Paths.SnapshotFile))) HideBanner();
+                    else ShowBanner();
+                }
+                else if (screenshotPath == null)
+                {
+                    WriteSnapshot(current);
+                    HideBanner();
+                }
+            }
+            catch { }
+        }
+
+        void WriteSnapshot(byte[] data)
+        {
+            Directory.CreateDirectory(Paths.AppDir);
+            File.WriteAllBytes(Paths.SnapshotFile, data);
+            settings.LastSavedPath = filePath;
+            settings.Save();
+        }
+
+        void ShowBanner()
+        {
+            if (bannerShown) return;
+            bannerShown = true;
+            banner.Visible = true;
+            UpdateGameState();
+        }
+
+        void HideBanner()
+        {
+            bannerShown = false;
+            banner.Visible = false;
+        }
+
+        void PutTweaksBack()
+        {
+            if (IsGameRunning())
+            {
+                MessageBox.Show(this, "Close ARK first, then put your tweaks back.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (!File.Exists(Paths.SnapshotFile)) { HideBanner(); return; }
+            if (dirty && !Confirm("This replaces your unsaved changes too. Continue?")) return;
+            try
+            {
+                BackupCurrent();
+                ClearReadOnly(filePath);
+                File.Copy(Paths.SnapshotFile, filePath, true);
+                ClearReadOnly(filePath);
+                if (readOnlyBox.Checked) new FileInfo(filePath).IsReadOnly = true;
+                LoadFile(filePath);
+                infoLabel.Text = "Your tweaks are back. The reset file was backed up first.";
+            }
+            catch (Exception ex) { ShowError("Could not put your tweaks back", ex); }
+        }
+
+        void KeepCurrentFile()
+        {
+            try
+            {
+                WriteSnapshot(File.ReadAllBytes(filePath));
+                HideBanner();
+                LoadFile(filePath);
+                infoLabel.Text = "Keeping the current file.";
+            }
+            catch (Exception ex) { ShowError("Could not update", ex); }
         }
 
         // ---------- Backups ----------
@@ -533,19 +941,11 @@ namespace ArkProfileEditor
         {
             try
             {
-                Directory.CreateDirectory(BackupDir);
-                string original = Path.Combine(BackupDir, "original-BaseDeviceProfiles.ini");
-                if (File.Exists(original)) return;
-                string[] earlier =
-                {
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @"Documents\ARK-BaseDeviceProfiles.backup.ini"),
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "ARK-BaseDeviceProfiles.backup.ini"),
-                };
-                foreach (string p in earlier)
-                {
-                    if (File.Exists(p)) { File.Copy(p, original); ClearReadOnly(original); return; }
-                }
-                if (File.Exists(filePath)) { File.Copy(filePath, original); ClearReadOnly(original); }
+                Directory.CreateDirectory(Paths.BackupDir);
+                string original = Path.Combine(Paths.BackupDir, "original-BaseDeviceProfiles.ini");
+                if (File.Exists(original) || !File.Exists(filePath)) return;
+                File.Copy(filePath, original);
+                ClearReadOnly(original);
             }
             catch { }
         }
@@ -553,11 +953,11 @@ namespace ArkProfileEditor
         void BackupCurrent()
         {
             if (!File.Exists(filePath)) return;
-            Directory.CreateDirectory(BackupDir);
-            string dest = Path.Combine(BackupDir, "BaseDeviceProfiles-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".ini");
+            Directory.CreateDirectory(Paths.BackupDir);
+            string dest = Path.Combine(Paths.BackupDir, "BaseDeviceProfiles-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".ini");
             File.Copy(filePath, dest, true);
             ClearReadOnly(dest);
-            var old = new DirectoryInfo(BackupDir).GetFiles("BaseDeviceProfiles-*.ini")
+            var old = new DirectoryInfo(Paths.BackupDir).GetFiles("BaseDeviceProfiles-*.ini")
                 .OrderByDescending(f => f.Name).Skip(MaxTimestampedBackups);
             foreach (var f in old) { try { f.Delete(); } catch { } }
         }
@@ -570,17 +970,16 @@ namespace ArkProfileEditor
 
         void RestoreBackup()
         {
-            UpdateGameState();
-            if (gameRunning)
+            if (IsGameRunning())
             {
                 MessageBox.Show(this, "ARK is running. Close the game first.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            Directory.CreateDirectory(BackupDir);
+            Directory.CreateDirectory(Paths.BackupDir);
             using (var dlg = new OpenFileDialog())
             {
                 dlg.Title = "Pick a backup to restore";
-                dlg.InitialDirectory = BackupDir;
+                dlg.InitialDirectory = Paths.BackupDir;
                 dlg.Filter = "INI files (*.ini)|*.ini|All files (*.*)|*.*";
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 if (!Confirm("Replace the game's file with:\n" + Path.GetFileName(dlg.FileName) + "?\n\nThe current file is backed up first.")) return;
@@ -589,27 +988,21 @@ namespace ArkProfileEditor
                     BackupCurrent();
                     ClearReadOnly(filePath);
                     File.Copy(dlg.FileName, filePath, true);
+                    ClearReadOnly(filePath);
                     if (readOnlyBox.Checked) new FileInfo(filePath).IsReadOnly = true;
-                    else ClearReadOnly(filePath);
+                    WriteSnapshot(File.ReadAllBytes(filePath));
                     LoadFile(filePath);
                     infoLabel.Text = "Restored " + Path.GetFileName(dlg.FileName) + ".";
                 }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(this, "Restore failed:\n\n" + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
+                catch (Exception ex) { ShowError("Restore failed", ex); }
             }
         }
 
         void ApplyReadOnlyNow()
         {
-            if (loading || profile == null || !File.Exists(filePath)) return;
-            if (IsGameRunning()) return;
+            if (loading || profile == null || !File.Exists(filePath) || IsGameRunning()) return;
             try { new FileInfo(filePath).IsReadOnly = readOnlyBox.Checked; }
-            catch (Exception ex)
-            {
-                MessageBox.Show(this, "Could not change read-only:\n\n" + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            catch (Exception ex) { ShowError("Could not change read-only", ex); }
         }
 
         // ---------- Grid helpers ----------
@@ -642,9 +1035,9 @@ namespace ArkProfileEditor
 
         static void StyleRow(DataGridViewRow r)
         {
-            bool on = IsOn(r);
-            r.Cells["Key"].Style.ForeColor = on ? SystemColors.ControlText : Color.Silver;
-            r.Cells["Value"].Style.ForeColor = on ? SystemColors.ControlText : Color.Silver;
+            Color c = IsOn(r) ? Theme.Text : Theme.OffText;
+            r.Cells["Key"].Style.ForeColor = c;
+            r.Cells["Value"].Style.ForeColor = c;
         }
 
         void SetSetting(string key, string value)
@@ -743,33 +1136,60 @@ namespace ArkProfileEditor
         {
             dirty = value;
             Text = "ARK Profile Editor" + (dirty ? " *" : "");
-            if (dirty) infoLabel.Text = "Unsaved changes.";
+            if (dirty && !pendingSave) infoLabel.Text = "Unsaved changes.";
         }
 
         void UpdateGameState()
         {
+            if (saving || saveButton == null) return;
             gameRunning = IsGameRunning();
-            saveButton.Enabled = !gameRunning && profile != null;
+
+            if (gameRunning) exitSeenAt = DateTime.MinValue;
+            else if (pendingSave)
+            {
+                if (exitSeenAt == DateTime.MinValue) exitSeenAt = DateTime.Now;
+                else if ((DateTime.Now - exitSeenAt).TotalSeconds >= AutoSaveDelaySeconds)
+                {
+                    exitSeenAt = DateTime.MinValue;
+                    if (SaveFile())
+                    {
+                        infoLabel.Text = "Saved automatically after ARK closed (" + DateTime.Now.ToString("HH:mm:ss") + ").";
+                        FlashTaskbar();
+                    }
+                    else pendingSave = false;
+                }
+            }
+
+            saveButton.Enabled = profile != null && !(gameRunning && pendingSave);
+            saveButton.Text = gameRunning ? (pendingSave ? "Saves when ARK closes" : "Save when ARK closes") : "Save";
+            launchButton.Enabled = profile != null && !gameRunning;
             restoreButton.Enabled = !gameRunning;
+            bannerRestoreButton.Enabled = !gameRunning;
+
             if (gameRunning)
             {
-                statusLabel.Text = "ARK is running - you can look around, but close the game before saving.";
-                statusLabel.ForeColor = Color.Firebrick;
+                statusLabel.Text = pendingSave
+                    ? "ARK is running - your changes will save automatically when the game closes. Keep this window open."
+                    : "ARK is running - make changes and press Save; they'll be written when the game closes.";
+                statusLabel.ForeColor = pendingSave ? Theme.Partial : Theme.Bad;
             }
             else if (profile == null)
             {
                 statusLabel.Text = "Game file not found - click 'Find automatically' or 'Browse...' (ARK\\Engine\\Config\\BaseDeviceProfiles.ini).";
-                statusLabel.ForeColor = Color.DarkOrange;
+                statusLabel.ForeColor = Theme.Partial;
             }
             else
             {
                 statusLabel.Text = "ARK is closed - make your changes and press Save.";
-                statusLabel.ForeColor = Color.SeaGreen;
+                statusLabel.ForeColor = Theme.Good;
             }
         }
 
+        internal static Func<bool> GameProbe;
+
         static bool IsGameRunning()
         {
+            if (GameProbe != null) return GameProbe();
             foreach (string name in new[] { "ShooterGame", "ShooterGame_BE", "ArkAscended" })
             {
                 Process[] ps = Process.GetProcessesByName(name);
@@ -782,16 +1202,51 @@ namespace ArkProfileEditor
 
         void OnFormClosing(object sender, FormClosingEventArgs e)
         {
-            if (!dirty) return;
-            var answer = MessageBox.Show(this, "Save your changes before closing?", Text,
+            if (screenshotPath != null || !dirty) return;
+            if (IsGameRunning())
+            {
+                var answer = MessageBox.Show(this,
+                    "ARK is still running, so your changes haven't been written yet.\n\n"
+                    + "Yes = keep this window open (minimised) and save automatically when the game closes.\n"
+                    + "No = close and lose the changes.", Text,
+                    MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (answer == DialogResult.No) return;
+                e.Cancel = true;
+                if (answer == DialogResult.Yes)
+                {
+                    pendingSave = true;
+                    UpdateGameState();
+                    WindowState = FormWindowState.Minimized;
+                }
+                return;
+            }
+            var save = MessageBox.Show(this, "Save your changes before closing?", Text,
                 MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-            if (answer == DialogResult.Cancel) e.Cancel = true;
-            else if (answer == DialogResult.Yes && !SaveFile()) e.Cancel = true;
+            if (save == DialogResult.Cancel) e.Cancel = true;
+            else if (save == DialogResult.Yes && !SaveFile()) e.Cancel = true;
+        }
+
+        void ShowUpdate(string version, string url)
+        {
+            updateLink.Text = "Version " + version + " is available - download";
+            updateLink.Tag = url;
+            updateLink.Visible = true;
         }
 
         bool Confirm(string message)
         {
             return MessageBox.Show(this, message, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        }
+
+        void ShowError(string what, Exception ex)
+        {
+            MessageBox.Show(this, what + ":\n\n" + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        static void OpenUrl(string url)
+        {
+            if (string.IsNullOrEmpty(url) || !url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase)) return;
+            try { Process.Start(url); } catch { }
         }
 
         void BrowseForFile()
@@ -816,28 +1271,25 @@ namespace ArkProfileEditor
             catch { }
         }
 
-        static string ReadSavedPath()
+        [StructLayout(LayoutKind.Sequential)]
+        struct FLASHWINFO
         {
-            try
-            {
-                if (File.Exists(SettingsFile))
-                {
-                    string p = File.ReadAllText(SettingsFile).Trim();
-                    if (p.Length > 0 && File.Exists(p)) return p;
-                }
-            }
-            catch { }
-            return null;
+            public uint cbSize;
+            public IntPtr hwnd;
+            public uint dwFlags;
+            public uint uCount;
+            public uint dwTimeout;
         }
 
-        void SaveSettings()
+        [DllImport("user32.dll")]
+        static extern bool FlashWindowEx(ref FLASHWINFO info);
+
+        void FlashTaskbar()
         {
-            try
-            {
-                Directory.CreateDirectory(AppDir);
-                File.WriteAllText(SettingsFile, filePath);
-            }
-            catch { }
+            if (ContainsFocus) return;
+            var f = new FLASHWINFO { hwnd = Handle, dwFlags = 3 | 12 }; // FLASHW_ALL | FLASHW_TIMERNOFG
+            f.cbSize = (uint)Marshal.SizeOf(f);
+            FlashWindowEx(ref f);
         }
     }
 }
