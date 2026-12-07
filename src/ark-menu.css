@@ -1,0 +1,165 @@
+/* ARK menu theme: the shared tokens and primitives for ARK Hub, Tek Crafter, ARK Profile Editor and ExoDex.
+   Look: ARK: Survival Evolved's inventory / crafting screen. Dark navy see-through panels,
+   thin light-blue outlines, square item slots, uppercase tabs, and buttons that fill light blue on hover.
+   Built from CSS only. No game textures, icons or logos are copied.
+   Copy this file into each project and keep the values identical. design/ARK-MENU.md explains the rules. */
+
+:root {
+  /* surfaces, dark to light */
+  --am-void: #050c12;                      /* window background behind everything */
+  --am-backdrop: #08141c;                  /* page background */
+  --am-panel: rgba(10, 26, 37, .92);       /* main panels */
+  --am-panel-2: rgba(14, 36, 50, .88);     /* raised panel / header strip */
+  --am-slot: rgba(18, 46, 63, .78);        /* item slot / input well */
+  --am-slot-hover: rgba(34, 78, 102, .85);
+
+  /* lines */
+  --am-line: rgba(126, 206, 240, .55);     /* panel outline */
+  --am-line-dim: rgba(126, 206, 240, .22); /* dividers, slot outline */
+  --am-line-faint: rgba(126, 206, 240, .09);
+
+  /* ink */
+  --am-text: #e3f3fb;
+  --am-text-dim: #8fb2c3;
+  --am-text-faint: #5d7f90;
+  --am-accent: #8fdcff;                    /* ARK light blue: active, focus, hover fill */
+  --am-accent-rgb: 143, 220, 255;
+  --am-on-accent: #04121a;                 /* text on an accent fill */
+
+  /* state colours (only for meaning) */
+  --am-good: #7ee08f;
+  --am-warn: #ffbf5a;
+  --am-bad: #ff6a5c;
+  --am-good-rgb: 126, 224, 143;
+  --am-warn-rgb: 255, 191, 90;
+  --am-bad-rgb: 255, 106, 92;
+
+  /* type */
+  --am-head: "Barlow Condensed", "Bahnschrift SemiCondensed", "Arial Narrow", sans-serif;
+  --am-body: "Barlow", "Segoe UI", sans-serif;
+  --am-mono: "Cascadia Mono", Consolas, monospace;
+  --am-track: .08em;                       /* letter-spacing for uppercase labels */
+
+  /* shape: square everywhere; only the corner brackets break the box */
+  --am-radius: 0px;
+  --am-slot-size: 64px;
+  --am-gap: 4px;                           /* slot grid gap */
+  --am-glow: 0 0 10px rgba(var(--am-accent-rgb), .45);
+}
+
+/* Page backdrop: deep navy with a faint 32px grid, like the inventory screen over a dimmed game. */
+.am-backdrop {
+  background:
+    radial-gradient(1200px 700px at 50% -10%, rgba(40, 110, 150, .22), transparent 70%),
+    linear-gradient(var(--am-line-faint) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, var(--am-line-faint) 1px, transparent 1px) 0 0 / 32px 32px,
+    var(--am-backdrop);
+}
+
+/* Panel: see-through navy box, thin outline, light-blue corner brackets. */
+.am-panel {
+  position: relative;
+  background: var(--am-panel);
+  border: 1px solid var(--am-line-dim);
+  border-radius: var(--am-radius);
+}
+.am-panel::before {
+  content: ""; position: absolute; inset: -1px; pointer-events: none;
+  background:
+    linear-gradient(var(--am-accent), var(--am-accent)) top left / 14px 2px no-repeat,
+    linear-gradient(var(--am-accent), var(--am-accent)) top left / 2px 14px no-repeat,
+    linear-gradient(var(--am-accent), var(--am-accent)) bottom right / 14px 2px no-repeat,
+    linear-gradient(var(--am-accent), var(--am-accent)) bottom right / 2px 14px no-repeat;
+  opacity: .85;
+}
+
+/* Panel header strip: uppercase title on a slightly lighter band with an accent underline. */
+.am-head {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  background: linear-gradient(180deg, var(--am-panel-2), rgba(14, 36, 50, .55));
+  border-bottom: 1px solid var(--am-line);
+  font: 600 18px/1 var(--am-head); letter-spacing: var(--am-track); text-transform: uppercase; color: var(--am-text);
+}
+
+/* Section label: small uppercase dim caption. */
+.am-label {
+  font: 600 12px/1.2 var(--am-head); letter-spacing: .12em; text-transform: uppercase; color: var(--am-text-dim);
+}
+
+/* Item slot: the core motif. Square, dark well, outline that lights on hover; count top-left, bar bottom. */
+.am-slot {
+  position: relative; width: var(--am-slot-size); height: var(--am-slot-size);
+  display: grid; place-items: center;
+  background: var(--am-slot); border: 1px solid var(--am-line-dim);
+}
+.am-slot:hover { background: var(--am-slot-hover); border-color: var(--am-accent); }
+.am-slot.is-on, .am-slot[aria-pressed="true"] { border-color: var(--am-accent); box-shadow: inset 0 0 0 1px rgba(var(--am-accent-rgb), .35); }
+.am-slot .am-count { position: absolute; top: 3px; left: 5px; font: 600 12px var(--am-head); color: var(--am-text); }
+.am-slot .am-bar { position: absolute; left: 4px; right: 4px; bottom: 4px; height: 3px; background: var(--am-good); }
+.am-slots { display: grid; grid-template-columns: repeat(auto-fill, var(--am-slot-size)); gap: var(--am-gap); }
+
+/* Buttons: square, outlined; hover fills light blue with dark text (the ARK "TRANSFER ALL" feel). */
+.am-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 32px; padding: 0 14px;
+  background: rgba(14, 36, 50, .85); color: var(--am-text);
+  border: 1px solid var(--am-line); border-radius: var(--am-radius);
+  font: 600 15px/1 var(--am-head); letter-spacing: var(--am-track); text-transform: uppercase;
+  cursor: pointer; transition: background .12s, color .12s, border-color .12s;
+}
+.am-btn:hover:not(:disabled) { background: var(--am-accent); color: var(--am-on-accent); border-color: var(--am-accent); }
+.am-btn:active:not(:disabled) { filter: brightness(.9); }
+.am-btn:disabled { opacity: .4; cursor: default; }
+.am-btn.primary { background: var(--am-accent); color: var(--am-on-accent); border-color: var(--am-accent); }
+.am-btn.primary:hover:not(:disabled) { background: #b8eaff; }
+.am-btn.good { border-color: var(--am-good); color: var(--am-good); }
+.am-btn.good:hover:not(:disabled) { background: var(--am-good); color: var(--am-on-accent); }
+.am-btn.bad { border-color: var(--am-bad); color: var(--am-bad); }
+.am-btn.bad:hover:not(:disabled) { background: var(--am-bad); color: var(--am-on-accent); }
+
+/* Tabs: uppercase, boxed; active tab has the light outline, lighter fill and an accent top bar. */
+.am-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--am-line); }
+.am-tab {
+  position: relative; padding: 8px 16px 7px; background: rgba(10, 26, 37, .6); color: var(--am-text-dim);
+  border: 1px solid var(--am-line-dim); border-bottom: 0;
+  font: 600 16px/1 var(--am-head); letter-spacing: var(--am-track); text-transform: uppercase;
+}
+.am-tab:hover { color: var(--am-text); background: var(--am-slot); }
+.am-tab.active, .am-tab[aria-selected="true"] {
+  color: var(--am-accent); background: var(--am-panel-2); border-color: var(--am-line);
+}
+.am-tab.active::before, .am-tab[aria-selected="true"]::before {
+  content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 2px; background: var(--am-accent); box-shadow: var(--am-glow);
+}
+
+/* Inputs: slot-coloured wells with a dim outline that lights on focus. */
+.am-input {
+  min-height: 32px; padding: 0 10px; background: var(--am-slot); color: var(--am-text);
+  border: 1px solid var(--am-line-dim); border-radius: var(--am-radius); font: 500 14px var(--am-body);
+}
+.am-input:focus { outline: none; border-color: var(--am-accent); box-shadow: var(--am-glow); }
+
+/* Toggle: square track; on = accent fill. */
+.am-switch { width: 40px; height: 20px; background: var(--am-slot); border: 1px solid var(--am-line-dim); position: relative; }
+.am-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; background: var(--am-text-dim); transition: transform .12s; }
+.am-switch.on { background: rgba(var(--am-accent-rgb), .25); border-color: var(--am-accent); }
+.am-switch.on::after { transform: translateX(20px); background: var(--am-accent); }
+
+/* Progress bar: thin, segmented look via a repeating gradient. */
+.am-progress { height: 6px; background: var(--am-slot); border: 1px solid var(--am-line-dim); }
+.am-progress > i { display: block; height: 100%; background: var(--am-accent); }
+
+/* Tooltip / modal: a panel with stronger outline. */
+.am-modal { background: rgba(8, 22, 32, .97); border: 1px solid var(--am-line); box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+
+/* Scrollbars: thin light-blue thumb on a dark track. */
+.am-scroll::-webkit-scrollbar, .am-scroll *::-webkit-scrollbar { width: 8px; height: 8px; }
+.am-scroll::-webkit-scrollbar-track, .am-scroll *::-webkit-scrollbar-track { background: rgba(5, 12, 18, .6); }
+.am-scroll::-webkit-scrollbar-thumb, .am-scroll *::-webkit-scrollbar-thumb { background: rgba(var(--am-accent-rgb), .35); }
+.am-scroll::-webkit-scrollbar-thumb:hover, .am-scroll *::-webkit-scrollbar-thumb:hover { background: rgba(var(--am-accent-rgb), .6); }
+
+:focus-visible { outline: 1px solid var(--am-accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .am-btn, .am-switch::after { transition: none; }
+}

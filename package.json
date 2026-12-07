@@ -1,7 +1,7 @@
 {
   "name": "ark-profile-editor",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,6 +15,8 @@
     "vite": "^6.4.6"
   },
   "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@tauri-apps/api": "^2.13.0"
   }
 }

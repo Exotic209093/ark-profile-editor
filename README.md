@@ -19,7 +19,7 @@ A Windows app for switching **ARK: Survival Evolved** graphics tweaks on and off
 - **Spots when your tweaks are lost.** Steam's *Verify integrity of game files* and game updates can overwrite the file. When that happens, a banner offers to put your tweaks back in one click.
 - **FPS cap.** Set a cap, or press **Match my monitor** to use your monitor's refresh rate.
 - **All settings.** Every `+CVars=` line in a table: on/off switch, editable setting and value, category, plain description and PvP flag. Filter, search, add or remove lines.
-- **Light and dark theme.** Follows Windows by default.
+- **ARK menu look.** Styled after ARK's inventory and crafting screens, matching Tek Crafter, ARK Hub and ExoDex.
 - **Updates itself** from signed GitHub releases (see below).
 - **Safe editing.**
   - Every save backs up the old file first to `Documents\ARK Profile Editor Backups`.
@@ -44,7 +44,7 @@ If you're on version 1.x, nothing to do: it updates itself to 2.x, and your sett
 
 ## A note on PvP
 
-Settings that change what you can see, such as fog, lighting, smoke and shadows, are marked in ember. Studio Wildcard has treated some of these tweaks as exploits on official servers. Using them there is at your own risk. The **PvP-safe performance** preset leaves all of them off.
+Settings that change what you can see, such as fog, lighting, smoke and shadows, are marked in amber. Studio Wildcard has treated some of these tweaks as exploits on official servers. Using them there is at your own risk. The **PvP-safe performance** preset leaves all of them off.
 
 The descriptions say what each setting is designed to do. ARK ignores some engine lines, so check the effect in game.
 
@@ -99,4 +99,4 @@ This is a fan-made tool. It is not affiliated with or endorsed by Studio Wildcar
 
 [MIT](LICENSE).
 
-The display font is [Barlow Condensed](https://github.com/jpt/barlow) by The Barlow Project Authors, under the [SIL Open Font License 1.1](assets/fonts/OFL.txt).
+The fonts are [Barlow and Barlow Condensed](https://github.com/jpt/barlow) by The Barlow Project Authors, under the [SIL Open Font License 1.1](assets/fonts/OFL.txt).

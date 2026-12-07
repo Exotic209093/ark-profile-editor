@@ -81,7 +81,8 @@ check("all-settings table lists every line", tableRows >= 160, `got ${tableRows}
 // IPC straight to the backend, against the temp copy only.
 const inv = (cmd, args) => `window.__TAURI_INTERNALS__.invoke(${JSON.stringify(cmd)}, ${JSON.stringify(args ?? {})})`;
 const info = await evaluate(inv("app_info"));
-check("app_info over IPC", info && info.version === "2.0.0", info && info.version);
+const expectedVersion = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+check("app_info over IPC", info && info.version === expectedVersion, info && info.version);
 const desc = await evaluate(inv("describe_key", { key: "FogDensity" }));
 check("describe_key over IPC", desc && desc.pvp === true && desc.category.length > 0);
 const profile = await evaluate(inv("load_profile", { path: tempIni }));
