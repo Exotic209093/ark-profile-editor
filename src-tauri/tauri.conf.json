@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "ARK Profile Editor",
+  "version": "2.0.0",
+  "identifier": "io.github.exotic209093.arkprofileeditor",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devUrl": "http://localhost:5173",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ARK Profile Editor",
+        "width": 1240,
+        "height": 860,
+        "minWidth": 1000,
+        "minHeight": 640,
+        "center": true,
+        "backgroundColor": "#16201B"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "copyright": "MIT. Not affiliated with Studio Wildcard."
+  }
+}

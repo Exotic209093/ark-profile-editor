@@ -1,8 +1,8 @@
 # ARK Profile Editor
 
-A small Windows app for switching **ARK: Survival Evolved** graphics tweaks on and off without hand-editing `BaseDeviceProfiles.ini`.
+A Windows app for switching **ARK: Survival Evolved** graphics tweaks on and off without hand-editing `BaseDeviceProfiles.ini`.
 
-![Quick toggles](docs/screenshot-quick.png)
+![Quick toggles](docs/screenshot-quick-dark.png)
 
 ## What it does
 
@@ -12,18 +12,15 @@ A small Windows app for switching **ARK: Survival Evolved** graphics tweaks on a
   - Visibility holds the four PvP-sensitive tweaks: fog, fullbright, shadows and smoke. It carries the warning once.
   - A half-filled switch means **partly on**: your file has only some of that row's lines.
 - **Presets.**
-  - Switch between whole setups in one click.
   - Built-in presets: **Vanilla look**, **PvP-safe performance** and **Everything on (max FPS)**.
-  - Save your own, such as "PvP" or "Farming".
-  - Export them as `.arkpreset` files to share. **Import** also accepts a pasted config or a full `BaseDeviceProfiles.ini`.
-- **Edit while you play.** While ARK is running, press **Save** and the changes are written automatically a few seconds after the game closes. **Launch ARK** starts the game through Steam or Epic.
+  - Save your own, then export or import them as `.arkpreset` files.
+  - **Import** also accepts a pasted config or a full `BaseDeviceProfiles.ini`.
+- **Edit while you play.** While ARK is running, press **Save** and the changes are written a few seconds after the game closes. **Launch ARK** starts the game through Steam or Epic.
 - **Spots when your tweaks are lost.** Steam's *Verify integrity of game files* and game updates can overwrite the file. When that happens, a banner offers to put your tweaks back in one click.
-- **FPS cap.** Set a cap, or press **Match my monitor** to use your monitor's refresh rate. All the frame-rate lines are updated together.
-- **All settings (advanced).** Every `+CVars=` line in a table with an on/off tick, an editable value, a category, a plain description, and a PvP flag. You can filter, search and add your own lines.
-- **Light and dark theme.** Follows Windows by default, or pick one.
-- **Updates itself.** When a new release is out, the app downloads it, checks its signature, swaps itself and restarts.
-  - If you have unsaved changes, it waits until they are saved.
-  - Untick **Install updates automatically** to get a one-click **Update now** bar instead.
+- **FPS cap.** Set a cap, or press **Match my monitor** to use your monitor's refresh rate.
+- **All settings.** Every `+CVars=` line in a table: on/off switch, editable setting and value, category, plain description and PvP flag. Filter, search, add or remove lines.
+- **Light and dark theme.** Follows Windows by default.
+- **Updates itself** from signed GitHub releases (see below).
 - **Safe editing.**
   - Every save backs up the old file first to `Documents\ARK Profile Editor Backups`.
   - **Restore backup...** puts any backup back.
@@ -31,26 +28,23 @@ A small Windows app for switching **ARK: Survival Evolved** graphics tweaks on a
 
 Turning a setting off comments its line out with `;`, so ARK falls back to its normal value. Everything outside the `[Windows DeviceProfile]` section is left exactly as it was.
 
-![All settings, dark theme](docs/screenshot-advanced.png)
+![All settings](docs/screenshot-advanced.png)
 
 ## Download
 
-Get `ARK-Profile-Editor.exe` from the [latest release](../../releases/latest) and run it. Nothing needs installing: it uses the .NET Framework 4.x built into Windows 10 and 11.
+Get `ARK-Profile-Editor.exe` from the [latest release](../../releases/latest) and run it. There's no installer.
 
-The exe isn't code-signed, so Windows SmartScreen may show "Windows protected your PC". Click **More info**, then **Run anyway**. If you'd rather not, you can build it yourself (below).
+It uses Microsoft Edge WebView2, which comes with Windows 11 and current Windows 10.
 
-## How to use
+The exe isn't code-signed by Microsoft, so SmartScreen may show "Windows protected your PC" on the first run. Click **More info**, then **Run anyway**.
 
-1. Open the app. It loads the game file automatically.
-2. Pick a preset, click tiles on **Quick toggles**, or edit lines under **All settings**.
-3. Press **Save**. If ARK is open, the changes are written when it closes.
-4. Start ARK, or press **Launch ARK**.
+Keep the exe in a folder you can write to, such as your Desktop or Downloads, so it can update itself.
 
-If saving fails with an access error, right-click the app and choose **Run as administrator**.
+If you're on version 1.x, nothing to do: it updates itself to 2.x, and your settings and presets carry over.
 
 ## A note on PvP
 
-Settings that change what you can see, such as fog, lighting, smoke and shadows, are marked with an orange PvP warning. Studio Wildcard has treated some of these tweaks as exploits on official servers. Using them there is at your own risk. The **PvP-safe performance** preset leaves all of them off.
+Settings that change what you can see, such as fog, lighting, smoke and shadows, are marked in ember. Studio Wildcard has treated some of these tweaks as exploits on official servers. Using them there is at your own risk. The **PvP-safe performance** preset leaves all of them off.
 
 The descriptions say what each setting is designed to do. ARK ignores some engine lines, so check the effect in game.
 
@@ -58,75 +52,44 @@ The descriptions say what each setting is designed to do. ARK ignores some engin
 
 On start, the app asks GitHub's public API whether a newer release exists. Nothing about you or your settings is sent.
 
-Every release exe is signed with a private key that never leaves the developer's PC. The app holds only the public key (`src/UpdateKey.cs`). It installs a download only if:
+Every release exe is signed with a private key that never leaves the developer's PC. The app holds only the public key (`src-tauri/src/update_key.xml`). It installs a download only if:
 - the signature verifies, and
 - the file version matches the release.
 
 So a tampered or swapped download is refused, even one served from the real GitHub release page.
 
-Updating replaces the exe in the folder you run it from, so that folder must be writable. Your desktop or Downloads folder works; `Program Files` does not. If it can't update in place, the bar offers the download page instead.
-
 Settings, presets and the last-saved copy of the game file stay in `%APPDATA%\ArkProfileEditor`.
 
 ## Build from source
 
-You need Windows with .NET Framework 4.x, which is already installed on Windows 10 and 11. No SDK or Visual Studio is needed.
+You need Windows 10 or 11, [Rust](https://rustup.rs) with the MSVC toolchain, and Node.js 20+.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1               # builds bin\ARK Profile Editor.exe
-powershell -ExecutionPolicy Bypass -File build.ps1 -CopyToDesktop
-powershell -ExecutionPolicy Bypass -File tools\test.ps1          # self-test + integration test on throwaway copies
-powershell -ExecutionPolicy Bypass -File tools\screenshots.ps1   # re-render the README screenshots off-screen
+npm install
+npx tauri build --no-bundle                                    # src-tauri\target\release\ark-profile-editor.exe
+powershell -ExecutionPolicy Bypass -File tools\test.ps1         # build + cargo test + command-line checks
+powershell -ExecutionPolicy Bypass -File tools\screenshots.ps1  # README screenshots via headless Edge
+npm run dev                                                     # the window in a browser, against dev/fixture.json
 ```
 
-`tools\test.ps1` never touches your real game file. It works on temp copies, with app data redirected through `ARKPE_APPDATA`. The update-signature tests run only where the signing key exists.
+The browser preview takes URL switches: `?theme=dark|light`, `?running=1`, `?reset=1`, `?update=1` and `?tab=all`.
+
+`docs/ARCHITECTURE.md` describes:
+- how the Rust side (`src-tauri/`) and the TypeScript window (`src/`) talk to each other;
+- the compatibility rules with v1.x;
+- the test-only command-line modes.
+
+The old WinForms app (v1.x) is kept in `legacy-winforms/` for reference.
 
 ### Releasing
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\new-signing-key.ps1   # once: creates the key outside the repo, writes src\UpdateKey.cs
-# bump src\Version.cs, commit, then:
-powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Version 1.3.0 -NotesFile notes.md
+powershell -ExecutionPolicy Bypass -File tools\new-signing-key.ps1   # once; keeps the private key outside the repo
+# bump the version in package.json, src-tauri/Cargo.toml and src-tauri/tauri.conf.json, commit, then:
+powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Version 2.0.0 -NotesFile notes.md
 ```
 
-`release.ps1` does the following:
-1. Builds and runs the tests.
-2. Signs the exe as `ARK-Profile-Editor.exe.sig`.
-3. Pushes.
-4. Publishes the GitHub release with both files. Self-update needs both.
-
 The private key lives at `%USERPROFILE%\.ark-profile-editor\signing-key.xml`. Back it up and never commit it. Without it, future releases can't update existing installs automatically.
-
-Test switches:
-
-| Command | What it does |
-| --- | --- |
-| `--selftest in.ini out.ini` | Round-trips the parser and the preset format. |
-| `--autotest copy.ini log.txt` | Drives the window logic off-screen: toggles, queued save, auto-save on game exit, reset detection, presets and theme switching. |
-| `--find out.txt` | Writes the auto-detected path, its source, the monitor refresh rate and the launch target. |
-| `--verify file file.sig` | Exit code 0 if the signature matches the built-in release key. |
-| `--apply-update new.exe new.exe.sig target.exe` | Verifies, then swaps `target.exe` (test hook, no download). |
-| `--update-now log.txt` | Checks GitHub and updates this exe in place, with no window. |
-| `--screenshot out.png [quick\|advanced] [light\|dark]` | Renders the window off-screen to a PNG. |
-
-### Source layout
-
-| File | What it holds |
-| --- | --- |
-| `src/MainForm.cs` | The window, saving, auto-save, reset detection, presets and backups |
-| `src/QuickToggles.cs` | The quick toggles, their sections and their settings |
-| `src/Controls.cs` | The custom-drawn row, switch, section header, status pill and preset list |
-| `src/Fonts.cs` | Loads the embedded display font |
-| `src/Describe.cs` | The ARK descriptions, categories and PvP flags |
-| `src/Presets.cs` | Built-in presets, and reading and writing `.arkpreset` files |
-| `src/GameLocator.cs` | Steam and Epic detection, launching, and the monitor refresh rate |
-| `src/Theme.cs` | Light and dark palette |
-| `src/ProfileFile.cs` | Reads and writes the ini |
-| `src/Updater.cs` | The release check, download, signature check and exe swap |
-| `src/UpdateKey.cs` | The public half of the release signing key |
-| `src/Version.cs` | The app version |
-| `src/AppSettings.cs` | Settings and app-data paths |
-| `tools/make-icon.ps1` | Generates `app.ico` |
 
 ## Disclaimer
 
@@ -136,4 +99,4 @@ This is a fan-made tool. It is not affiliated with or endorsed by Studio Wildcar
 
 [MIT](LICENSE).
 
-The embedded display font is [Barlow Condensed](https://github.com/jpt/barlow) by The Barlow Project Authors, under the [SIL Open Font License 1.1](assets/fonts/OFL.txt).
+The display font is [Barlow Condensed](https://github.com/jpt/barlow) by The Barlow Project Authors, under the [SIL Open Font License 1.1](assets/fonts/OFL.txt).

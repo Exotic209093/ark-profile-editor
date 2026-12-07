@@ -1,0 +1,17 @@
+{
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ARK Profile Editor (smoke test)",
+        "width": 1240,
+        "height": 860,
+        "x": -6000,
+        "y": -6000,
+        "focus": false,
+        "skipTaskbar": true,
+        "backgroundColor": "#16201B"
+      }
+    ]
+  }
+}

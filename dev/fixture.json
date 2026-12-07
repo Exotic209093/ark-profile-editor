@@ -1,0 +1,1896 @@
+{
+  "appInfo": {
+    "autoUpdate": true,
+    "monitorHz": 280,
+    "theme": "auto",
+    "updatedTo": null,
+    "version": "2.0.0"
+  },
+  "catalog": {
+    "categories": [
+      "FPS",
+      "Fog & Sky",
+      "Lighting",
+      "Shadows",
+      "Textures",
+      "View & Foliage",
+      "Effects",
+      "Other",
+      "Debug (no effect)"
+    ],
+    "sections": [
+      {
+        "note": "These change what you can see. Wildcard has treated some as exploits on official PvP servers.",
+        "pvp": true,
+        "title": "Visibility"
+      },
+      {
+        "note": "Less work for your graphics card, so more FPS. Fights look the same to everyone.",
+        "pvp": false,
+        "title": "Performance"
+      },
+      {
+        "note": null,
+        "pvp": false,
+        "title": "Extras"
+      }
+    ],
+    "toggles": [
+      {
+        "description": "Clears fog in swamps, jungles and on foggy maps like Ragnarok and Valguero, plus the blue haze over distant hills.",
+        "pvp": true,
+        "section": "Visibility",
+        "settings": [
+          [
+            "FogDensity",
+            "0.0"
+          ],
+          [
+            "ShowFlag.Fog",
+            "0"
+          ],
+          [
+            "ShowFlag.AtmosphericFog",
+            "0"
+          ],
+          [
+            "ShowFlag.Atmosphere",
+            "0"
+          ],
+          [
+            "r.Atmosphere",
+            "0"
+          ]
+        ],
+        "title": "Remove fog and haze"
+      },
+      {
+        "description": "Turns off most lighting, so nights, caves and dark areas look like daytime. Handy when farming caves.",
+        "pvp": true,
+        "section": "Visibility",
+        "settings": [
+          [
+            "ShowFlag.Lighting",
+            "0"
+          ],
+          [
+            "ShowFlag.DirectLighting",
+            "0"
+          ],
+          [
+            "ShowFlag.DirectionalLights",
+            "0"
+          ],
+          [
+            "ShowFlag.SkyLighting",
+            "0"
+          ],
+          [
+            "ShowFlag.SpotLights",
+            "0"
+          ],
+          [
+            "r.ExposureOffset",
+            "0.3"
+          ]
+        ],
+        "title": "Fullbright"
+      },
+      {
+        "description": "Removes shadows from dinos, players, trees and bases. One of the biggest FPS gains, and nobody can hide in shade.",
+        "pvp": true,
+        "section": "Visibility",
+        "settings": [
+          [
+            "ShowFlag.DynamicShadows",
+            "0"
+          ],
+          [
+            "r.ShadowQuality",
+            "0"
+          ],
+          [
+            "r.Shadow.CSM.MaxCascades",
+            "1"
+          ],
+          [
+            "r.Shadow.MaxResolution",
+            "2"
+          ],
+          [
+            "r.Shadow.MinResolution",
+            "2"
+          ],
+          [
+            "r.Shadow.DistanceScale",
+            "0.1"
+          ],
+          [
+            "r.Shadow.RadiusThreshold",
+            "0.1"
+          ],
+          [
+            "r.Shadow.CSM.TransitionScale",
+            "0"
+          ]
+        ],
+        "title": "No shadows"
+      },
+      {
+        "description": "Removes most smoke, fire, sparks, explosion clouds and smoke grenades. Big FPS gain in raids and boss fights.",
+        "pvp": true,
+        "section": "Visibility",
+        "settings": [
+          [
+            "ShowFlag.Particles",
+            "0"
+          ],
+          [
+            "FX.MaxCPUParticlesPerEmitter",
+            "1"
+          ]
+        ],
+        "title": "No smoke, fire or explosions"
+      },
+      {
+        "description": "Rocks, cliffs, ground and buildings become smooth flat colours. Metal, crystal and obsidian nodes stand out.",
+        "pvp": false,
+        "section": "Performance",
+        "settings": [
+          [
+            "TEXTUREGROUP_World",
+            "(MinLODSize=1,MaxLODSize=2,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+          ],
+          [
+            "TEXTUREGROUP_WorldNormalMap",
+            "(MinLODSize=1,MaxLODSize=2,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+          ],
+          [
+            "TEXTUREGROUP_WorldSpecular",
+            "(MinLODSize=1,MaxLODSize=2,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+          ],
+          [
+            "TEXTUREGROUP_Terrain_Heightmap",
+            "(MinLODSize=1,MaxLODSize=2,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+          ],
+          [
+            "TEXTUREGROUP_Terrain_Weightmap",
+            "(MinLODSize=1,MaxLODSize=2,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+          ]
+        ],
+        "title": "Flat world textures"
+      },
+      {
+        "description": "Dinos, players and armour look blurry. Saves graphics memory in big bases full of tames.",
+        "pvp": false,
+        "section": "Performance",
+        "settings": [
+          [
+            "TEXTUREGROUP_Character",
+            "(MinLODSize=1,MaxLODSize=4,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+          ],
+          [
+            "TEXTUREGROUP_CharacterNormalMap",
+            "(MinLODSize=1,MaxLODSize=4,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+          ],
+          [
+            "TEXTUREGROUP_CharacterSpecular",
+            "(MinLODSize=1,MaxLODSize=4,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+          ]
+        ],
+        "title": "Low-detail dino and player skins"
+      },
+      {
+        "description": "Lowest quality sky and weather. Storms and heavy cloud cost far less FPS.",
+        "pvp": false,
+        "section": "Performance",
+        "settings": [
+          [
+            "r.TrueSkyQuality",
+            "0"
+          ]
+        ],
+        "title": "Simple clouds and storms"
+      },
+      {
+        "description": "Removes sun glare, glow around fire, god rays, motion blur, scope blur and film grain. A sharper picture.",
+        "pvp": false,
+        "section": "Performance",
+        "settings": [
+          [
+            "ShowFlag.Bloom",
+            "0"
+          ],
+          [
+            "r.BloomQuality",
+            "0"
+          ],
+          [
+            "r.DefaultFeature.Bloom",
+            "False"
+          ],
+          [
+            "ShowFlag.LensFlares",
+            "0"
+          ],
+          [
+            "r.LensFlareQuality",
+            "0"
+          ],
+          [
+            "r.DefaultFeature.LensFlare",
+            "False"
+          ],
+          [
+            "ShowFlag.LightShafts",
+            "0"
+          ],
+          [
+            "r.LightShafts",
+            "0"
+          ],
+          [
+            "r.LightShaftQuality",
+            "0"
+          ],
+          [
+            "ShowFlag.MotionBlur",
+            "0"
+          ],
+          [
+            "r.MotionBlurQuality",
+            "0"
+          ],
+          [
+            "r.DefaultFeature.MotionBlur",
+            "False"
+          ],
+          [
+            "ShowFlag.DepthOfField",
+            "0"
+          ],
+          [
+            "r.DepthOfFieldQuality",
+            "0"
+          ],
+          [
+            "ShowFlag.Grain",
+            "0"
+          ],
+          [
+            "r.SceneColorFringeQuality",
+            "0"
+          ],
+          [
+            "r.SceneColorFringe.Max",
+            "0"
+          ],
+          [
+            "ShowFlag.EyeAdaptation",
+            "0"
+          ],
+          [
+            "r.DefaultFeature.AutoExposure",
+            "False"
+          ]
+        ],
+        "title": "No glare, glow or blur"
+      },
+      {
+        "description": "Removes reflections on water and metal, dark shading in corners, heat haze and light through leaves.",
+        "pvp": false,
+        "section": "Performance",
+        "settings": [
+          [
+            "r.AmbientOcclusionLevels",
+            "0"
+          ],
+          [
+            "ShowFlag.AmbientOcclusion",
+            "0"
+          ],
+          [
+            "r.DefaultFeature.AmbientOcclusion",
+            "False"
+          ],
+          [
+            "ShowFlag.DistanceFieldAO",
+            "0"
+          ],
+          [
+            "r.SSR.Quality",
+            "0"
+          ],
+          [
+            "r.ReflectionEnvironment",
+            "0"
+          ],
+          [
+            "ShowFlag.ReflectionEnvironment",
+            "0"
+          ],
+          [
+            "r.RefractionQuality",
+            "0"
+          ],
+          [
+            "ShowFlag.Refraction",
+            "0"
+          ],
+          [
+            "r.SSS.Scale",
+            "0"
+          ],
+          [
+            "ShowFlag.SubsurfaceScattering",
+            "0"
+          ]
+        ],
+        "title": "No reflections or soft shading"
+      },
+      {
+        "description": "Edges look a bit jagged, but the picture is sharper and distant dinos are easier to make out.",
+        "pvp": false,
+        "section": "Performance",
+        "settings": [
+          [
+            "ShowFlag.AntiAliasing",
+            "0"
+          ],
+          [
+            "r.PostProcessAAQuality",
+            "0"
+          ],
+          [
+            "r.DefaultFeature.AntiAliasing",
+            "0"
+          ]
+        ],
+        "title": "No anti-aliasing"
+      },
+      {
+        "description": "Removes blood splats, footprints and other marks painted onto the ground and walls.",
+        "pvp": false,
+        "section": "Performance",
+        "settings": [
+          [
+            "ShowFlag.Decals",
+            "0"
+          ]
+        ],
+        "title": "No blood splats or footprints"
+      },
+      {
+        "description": "Dinos, players and structures draw three times further away. Costs some FPS around big bases.",
+        "pvp": false,
+        "section": "Extras",
+        "settings": [
+          [
+            "r.ViewDistanceScale",
+            "3"
+          ]
+        ],
+        "title": "Long view distance"
+      },
+      {
+        "description": "Damage numbers pop up when you hit dinos and players.",
+        "pvp": false,
+        "section": "Extras",
+        "settings": [
+          [
+            "ShowFloatingDamageText",
+            "True"
+          ]
+        ],
+        "title": "Floating damage numbers"
+      }
+    ]
+  },
+  "presets": [
+    {
+      "description": "ARK's normal graphics: every tweak off. Keeps your FPS cap.",
+      "entries": [],
+      "kind": "vanilla",
+      "name": "Vanilla look"
+    },
+    {
+      "description": "FPS and clarity tweaks that don't change what you can see. Fog, lighting, shadow and smoke tweaks are off.",
+      "entries": [],
+      "kind": "safe",
+      "name": "PvP-safe performance"
+    },
+    {
+      "description": "Every quick toggle on: the most FPS and the clearest view. Includes PvP-flagged tweaks.",
+      "entries": [],
+      "kind": "max",
+      "name": "Everything on (max FPS)"
+    }
+  ],
+  "profile": {
+    "displayPath": "...\\steamapps\\common\\ARK",
+    "entries": [
+      {
+        "category": "View & Foliage",
+        "description": "How hidden grass, bushes and trees get skipped. Mainly an FPS setting for jungles and redwoods.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "foliage.UseOcclusionType",
+        "pvp": true,
+        "value": "2"
+      },
+      {
+        "category": "Effects",
+        "description": "Damage numbers pop up when you hit dinos and players.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFloatingDamageText",
+        "pvp": false,
+        "value": "True"
+      },
+      {
+        "category": "Fog & Sky",
+        "description": "How thick the fog is. 0 = no fog in swamps, jungles and on foggy maps like Ragnarok and Valguero.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "FogDensity",
+        "pvp": true,
+        "value": "0.0"
+      },
+      {
+        "category": "FPS",
+        "description": "Highest FPS ARK will run at. Set it to your monitor's refresh rate.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "FrameRateCap",
+        "pvp": false,
+        "value": "280"
+      },
+      {
+        "category": "FPS",
+        "description": "Lowest FPS the engine aims for. Usually the same as the cap.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "FrameRateMinimum",
+        "pvp": false,
+        "value": "280"
+      },
+      {
+        "category": "Other",
+        "description": "Engine shader limit. Leave it as it is.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "MaxES2PixelShaderAdditiveComplexityCount",
+        "pvp": false,
+        "value": "45"
+      },
+      {
+        "category": "Other",
+        "description": "Engine shader limit. Leave it as it is.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "MaxPixelShaderAdditiveComplexityCount",
+        "pvp": false,
+        "value": "128"
+      },
+      {
+        "category": "FPS",
+        "description": "FPS ceiling while frame smoothing is on. Keep it the same as your cap or it limits you.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "MaxSmoothedFrameRate",
+        "pvp": false,
+        "value": "280"
+      },
+      {
+        "category": "FPS",
+        "description": "If FPS drops below this, the engine lowers detail to keep up.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "MinDesiredFrameRate",
+        "pvp": false,
+        "value": "75"
+      },
+      {
+        "category": "FPS",
+        "description": "FPS floor for frame smoothing. Leave it low.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "MinSmoothedFrameRate",
+        "pvp": false,
+        "value": "5"
+      },
+      {
+        "category": "View & Foliage",
+        "description": "How close to your camera things stop being drawn. Higher can let the camera see through nearby rocks and walls.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "NearClipPlane",
+        "pvp": true,
+        "value": "12.0"
+      },
+      {
+        "category": "Effects",
+        "description": "Film grain noise. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Grain",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Textures",
+        "description": "Shine on metal, water and wet rock. 0 = matte, no shine.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Specular",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Soft dark shading in corners, under dinos and inside bases. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.AmbientOcclusion",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Smooths jagged edges. 0 = sharper but jaggy, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.AntiAliasing",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "View & Foliage",
+        "description": "Extra 3D bumps on ground and rocks. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Tessellation",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Fog & Sky",
+        "description": "Light coming from the sky. 0 = less blue tint in shade, flatter look.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.SkyLighting",
+        "pvp": true,
+        "value": "0"
+      },
+      {
+        "category": "Fog & Sky",
+        "description": "Sky haze and colour scattering. 0 = clearer, flatter sky.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Atmosphere",
+        "pvp": true,
+        "value": "0"
+      },
+      {
+        "category": "Fog & Sky",
+        "description": "The blue haze over distant mountains and the sea. 0 = clear view to the horizon.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.AtmosphericFog",
+        "pvp": true,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.AudioRadius",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.BSP",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.BSPSplit",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.BSPTriangles",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.BillboardSprites",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Brushes",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.BuilderBrush",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.CameraAspectRatioBars",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.CameraFrustums",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.CameraImperfections",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.CameraInterpolation",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.CameraSafeFrames",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.CompositeEditorPrimitives",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Constraints",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Cover",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Blood splats, footprints and painted decals. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Decals",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Main lighting pass. 0 = flatter lighting.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.DeferredLighting",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Blurry background when scoped in or looking at close things. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.DepthOfField",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Textures",
+        "description": "Base colours of surfaces. 0 = washed-out look.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Diffuse",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Sun, moon and torch light. 0 = no bright spots or dark patches.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.DirectLighting",
+        "pvp": true,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Sun and moon light. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.DirectionalLights",
+        "pvp": true,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.DistanceCulledPrimitives",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Large soft shadows under trees and cliffs. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.DistanceFieldAO",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Shadows",
+        "description": "Shadows from dinos, players, trees and bases. 0 = none (big FPS gain), 1 = on.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.DynamicShadows",
+        "pvp": true,
+        "value": "1"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Editor",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Glow around the sun, fire and lights. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Bloom",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Pivot",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Auto-brightness when you walk out of a cave into daylight. 0 = no blinding or darkening.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.EyeAdaptation",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Fog & Sky",
+        "description": "Draws fog. 0 = fog off, 1 = fog on.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Fog",
+        "pvp": true,
+        "value": "1"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Game",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.LOD",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "View & Foliage",
+        "description": "Draws the ground. ARK usually ignores this; if the ground vanishes, untick this line.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Landscape",
+        "pvp": true,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.PreviewShadowsIndicator",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.LargeVertices",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Sun lens flares. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.LensFlares",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.LevelColoration",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Bounds",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.LightComplexity",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.LightInfluences",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.LightMapDensity",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Flickering light from torches, campfires and lamps. 1 = on.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.LightFunctions",
+        "pvp": false,
+        "value": "1"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.LightRadius",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "God rays through trees and clouds. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.LightShafts",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "All lighting. 0 = 'fullbright': nights, caves and dark zones look evenly lit.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Lighting",
+        "pvp": true,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.LpvLightingOnly",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Textures",
+        "description": "Surface materials. 0 = flat colours instead of detailed surfaces.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Materials",
+        "pvp": true,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.MeshEdges",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Blur when you turn quickly. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.MotionBlur",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.OnScreenDebug",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.OverrideDiffuseAndSpecular",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Paper2DSprites",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Smoke, fire, sparks, explosions and smoke grenades. 0 = mostly gone, big FPS gain in raids.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Particles",
+        "pvp": true,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.VisualizeLPV",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "FPS",
+        "description": "Hard engine FPS limit. 0 = no limit, so the FPS cap above is used.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "t.maxfps",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Max particles per effect. 1 = almost no smoke or sparks.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "FX.MaxCPUParticlesPerEmitter",
+        "pvp": true,
+        "value": "1"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.g",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "FPS",
+        "description": "The FPS range frame smoothing keeps you in. The top number must be above your FPS cap.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "SmoothedFrameRateRange",
+        "pvp": false,
+        "value": "(LowerBound=(Type=\"ERangeBoundTypes::Inclusive\",Value=60),UpperBound=(Type=\"ERangeBoundTypes::Exclusive\",Value=281))"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for dino, player and armour skins. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_Character",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=4,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for bumps and detail on dinos and players. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_CharacterNormalMap",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=4,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for shine on dinos, players and armour. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_CharacterSpecular",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=4,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for cutscenes. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_Cinematic",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=128,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for smoke, fire and spell effects. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_Effects",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=128,LODBias=0,MinMagFilter=linear,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for sharp-edged effects. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_EffectsNotFiltered",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=128,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for baked-in lighting on the map. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_Lightmap",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=8,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for an engine-only group. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_MobileFlattened",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=2,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for screens and mirrors. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_RenderTarget",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=128,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for baked-in shadows on the map. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_Shadowmap",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=2,LODBias=0,MinMagFilter=aniso,MipFilter=point,NumStreamedMips=3)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for the sky, sun and stars. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_Skybox",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=256,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for ground shape detail. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_Terrain_Heightmap",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=2,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for ground paint (grass, sand, snow blending). Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_Terrain_Weightmap",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=2,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for menus, HUD and icons - keep this high so text stays readable. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_UI",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=256,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for rafts and platforms. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_Vehicle",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=256,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for bumps on rafts and platforms. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_VehicleNormalMap",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=256,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for shine on rafts and platforms. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_VehicleSpecular",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=256,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for weapons and tools. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_Weapon",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=64,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for bumps and detail on weapons. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_WeaponNormalMap",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=64,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for shine on weapons. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_WeaponSpecular",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=64,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for rocks, cliffs, ground and buildings. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_World",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=2,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for bumps and depth on rocks, ground and buildings. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_WorldNormalMap",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=2,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Textures",
+        "description": "Texture detail for shine on rocks, ground and buildings. Smaller MaxLODSize = blurrier or flat colours, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "TEXTUREGROUP_WorldSpecular",
+        "pvp": false,
+        "value": "(MinLODSize=1,MaxLODSize=2,LODBias=0,MinMagFilter=aniso,MipFilter=point)"
+      },
+      {
+        "category": "Other",
+        "description": "Runs physics on the CPU instead of the graphics card.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "bDisablePhysXHardwareSupport",
+        "pvp": false,
+        "value": "True"
+      },
+      {
+        "category": "Other",
+        "description": "Internal first-launch flag. Leave it as it is.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "bFirstRun",
+        "pvp": false,
+        "value": "False"
+      },
+      {
+        "category": "FPS",
+        "description": "Frame smoothing. Evens out FPS spikes but can hold FPS down.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "bSmoothFrameRate",
+        "pvp": false,
+        "value": "true"
+      },
+      {
+        "category": "Lighting",
+        "description": "Corner-shading cache setting. Leave it as it is.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.AOTrimOldRecordsFraction",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Soft dark shading in corners and under dinos. 0 = off, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.AmbientOcclusionLevels",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Fog & Sky",
+        "description": "Sky haze and colour scattering. 0 = clearer, flatter sky.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.Atmosphere",
+        "pvp": true,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Glow around the sun, fire and lights. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.BloomQuality",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Other",
+        "description": "Engine screen-clear setting. Leave it as it is.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.ClearWithExcludeRects",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.CompileShadersForDevelopment",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Other",
+        "description": "Used for highlight outlines on items and tames. 0 = off; may remove some outlines.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.CustomDepth",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Soft corner shading. False = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.DefaultFeature.AmbientOcclusion",
+        "pvp": false,
+        "value": "False"
+      },
+      {
+        "category": "Effects",
+        "description": "Edge smoothing. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.DefaultFeature.AntiAliasing",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Auto-brightness. False = brightness stays fixed.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.DefaultFeature.AutoExposure",
+        "pvp": false,
+        "value": "False"
+      },
+      {
+        "category": "Lighting",
+        "description": "Glow around bright lights. False = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.DefaultFeature.Bloom",
+        "pvp": false,
+        "value": "False"
+      },
+      {
+        "category": "Effects",
+        "description": "Sun lens flares. False = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.DefaultFeature.LensFlare",
+        "pvp": false,
+        "value": "False"
+      },
+      {
+        "category": "Effects",
+        "description": "Blur when you turn quickly. False = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.DefaultFeature.MotionBlur",
+        "pvp": false,
+        "value": "False"
+      },
+      {
+        "category": "Effects",
+        "description": "Blurry background when scoped in. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.DepthOfFieldQuality",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "View & Foliage",
+        "description": "Small clutter such as pebbles and debris. 0 = fewest.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.DetailMode",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Other",
+        "description": "Engine depth pre-pass. Leave it as it is.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.EarlyZPass",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Overall brightness. Higher = brighter nights and caves. 0.3 is a bit brighter than normal.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.ExposureOffset",
+        "pvp": true,
+        "value": "0.3"
+      },
+      {
+        "category": "Other",
+        "description": "Engine trick for skipping hidden objects. Leave it as it is.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.HZBOcclusion",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Sun lens flares. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.LensFlareQuality",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Quality of flickering torch and fire light. 0 = lowest.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.LightFunctionQuality",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "God ray quality. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.LightShaftQuality",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "God rays through trees and clouds. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.LightShafts",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Textures",
+        "description": "Sharpness of the ground and floors at a distance. 0 = blurry, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.MaxAnisotropy",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Blur when you turn quickly. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.MotionBlurQuality",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Edge smoothing quality. 0 = off, sharper and faster.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.PostProcessAAQuality",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Reflections on water, metal and glass. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.ReflectionEnvironment",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Heat haze and water or glass distortion. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.RefractionQuality",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Smoothing for corner shading. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.SSAOSmartBlur",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Sharp reflections on water and shiny floors. 0 = off, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.SSR.Quality",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Light glowing through skin and leaves. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.SSS.Scale",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Strength of coloured screen edges. 0 = none.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.SceneColorFringe.Max",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Coloured edges at the screen corners. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.SceneColorFringeQuality",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Shadows",
+        "description": "Shadow layers into the distance. 1 = only close shadows.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.Shadow.CSM.MaxCascades",
+        "pvp": false,
+        "value": "1"
+      },
+      {
+        "category": "Shadows",
+        "description": "Fade between near and far shadows. 0 = sharp cut-off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.Shadow.CSM.TransitionScale",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Shadows",
+        "description": "How far away shadows are drawn. 0.1 = only shadows right next to you.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.Shadow.DistanceScale",
+        "pvp": false,
+        "value": "0.1"
+      },
+      {
+        "category": "Shadows",
+        "description": "Biggest shadow detail allowed. Lower = blockier shadows, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.Shadow.MaxResolution",
+        "pvp": false,
+        "value": "2"
+      },
+      {
+        "category": "Shadows",
+        "description": "Smallest shadow detail. Lower = blockier shadows, more FPS.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.Shadow.MinResolution",
+        "pvp": false,
+        "value": "2"
+      },
+      {
+        "category": "Shadows",
+        "description": "Skips shadows from small objects. Higher = fewer small shadows.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.Shadow.RadiusThreshold",
+        "pvp": false,
+        "value": "0.1"
+      },
+      {
+        "category": "Shadows",
+        "description": "Shadow quality. 0 = lowest, blockiest shadows.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.ShadowQuality",
+        "pvp": true,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Colour processing quality. 0 = cheapest.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.TonemapperQuality",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Other",
+        "description": "Engine mesh optimisation. Leave it as it is.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.TriangleOrderOptimization",
+        "pvp": false,
+        "value": "1"
+      },
+      {
+        "category": "Fog & Sky",
+        "description": "Quality of ARK's clouds and storms. 0 = cheapest; helps FPS a lot in storms.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.TrueSkyQuality",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Other",
+        "description": "Upscaling quality when resolution scale is under 100. 0 = cheapest.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.UpsampleQuality",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "View & Foliage",
+        "description": "How far away dinos, players and structures render. 3 = three times the normal distance.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.ViewDistanceScale",
+        "pvp": false,
+        "value": "3"
+      },
+      {
+        "category": "FPS",
+        "description": "Lets the graphics card work one frame behind. More FPS, a tiny bit more input delay.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "r.oneframethreadlag",
+        "pvp": false,
+        "value": "1"
+      },
+      {
+        "category": "Lighting",
+        "description": "Reflections on water, metal and glass. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.ReflectionEnvironment",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.ReflectionOverride",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Heat haze and water or glass distortion. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Refraction",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.SelectionOutline",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.ShaderComplexity",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.ShadowFrustums",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.ShadowsFromEditorHiddenActors",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "View & Foliage",
+        "description": "Draws dinos and players. ARK usually ignores this; if they vanish, untick this line.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.SkeletalMeshes",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.Snap",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Lighting",
+        "description": "Spot lights such as flashlights, headlamps and lamp posts. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.SpotLights",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "View & Foliage",
+        "description": "Draws rocks, trees and structures. ARK usually ignores this; if things vanish, untick this line.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.StaticMeshes",
+        "pvp": true,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.StationaryLightOverlap",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.StereoRendering",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Effects",
+        "description": "Light glowing through skin and leaves. 0 = off.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.SubsurfaceScattering",
+        "pvp": false,
+        "value": "0"
+      },
+      {
+        "category": "Debug (no effect)",
+        "description": "Editor/debug view only. You won't notice any change in game.",
+        "enabled": true,
+        "hasEquals": true,
+        "key": "ShowFlag.GameplayDebug",
+        "pvp": false,
+        "value": "1"
+      }
+    ],
+    "found": "Steam",
+    "path": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\ARK\\Engine\\Config\\BaseDeviceProfiles.ini",
+    "readOnly": true,
+    "resetDetected": false
+  }
+}
