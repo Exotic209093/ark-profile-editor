@@ -25,6 +25,7 @@ namespace ArkProfileEditor
         public string FilePath;
         public string LastSavedPath;
         public string Theme = "auto";
+        public bool AutoUpdate = true;
 
         public static AppSettings Load()
         {
@@ -48,6 +49,7 @@ namespace ArkProfileEditor
                     if (key == "path") s.FilePath = value;
                     else if (key == "lastsavedpath") s.LastSavedPath = value;
                     else if (key == "theme") s.Theme = value;
+                    else if (key == "autoupdate") s.AutoUpdate = value != "false";
                 }
             }
             catch { }
@@ -64,6 +66,7 @@ namespace ArkProfileEditor
                     "path=" + (FilePath ?? ""),
                     "lastSavedPath=" + (LastSavedPath ?? ""),
                     "theme=" + (Theme ?? "auto"),
+                    "autoUpdate=" + (AutoUpdate ? "true" : "false"),
                 });
             }
             catch { }

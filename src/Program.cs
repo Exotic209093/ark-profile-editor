@@ -1,15 +1,10 @@
 // ARK Profile Editor - edits the [Windows DeviceProfile] CVars in ARK: Survival Evolved's BaseDeviceProfiles.ini.
 // Unticking a setting comments the line out with ';' so the game falls back to its default.
-// Build: powershell -File build.ps1 (uses the .NET Framework csc.exe that ships with Windows).
+// Build: powershell -File build.ps1 (uses the .NET Framework csc.exe that ships with Windows). Version: src\Version.cs.
 using System;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
-
-[assembly: System.Reflection.AssemblyTitle("ARK Profile Editor")]
-[assembly: System.Reflection.AssemblyProduct("ARK Profile Editor")]
-[assembly: System.Reflection.AssemblyVersion("1.2.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.2.0.0")]
 
 namespace ArkProfileEditor
 {
@@ -32,6 +27,43 @@ namespace ArkProfileEditor
                 return path != null ? 0 : 1;
             }
 
+            // --verify <file> <file.sig>: exit 0 when the signature matches the built-in release key.
+            if (args.Length == 3 && args[0] == "--verify")
+                return Updater.VerifySignature(File.ReadAllBytes(args[1]), File.ReadAllBytes(args[2])) ? 0 : 1;
+
+            // --apply-update <new.exe> <new.exe.sig> <target.exe>: verify and swap without downloading (test hook).
+            if (args.Length == 4 && args[0] == "--apply-update")
+            {
+                try
+                {
+                    Updater.Install(File.ReadAllBytes(args[1]), File.ReadAllBytes(args[2]), null, args[3]);
+                    return 0;
+                }
+                catch { return 1; }
+            }
+
+            // --update-now <log.txt>: check GitHub and update this exe in place, no window. 0 = updated, 2 = up to date.
+            if (args.Length == 2 && args[0] == "--update-now")
+            {
+                try
+                {
+                    ReleaseInfo r = Updater.FetchLatest();
+                    if (r == null || r.Version <= Updater.Current)
+                    {
+                        File.WriteAllText(args[1], "up to date (" + Updater.Current + ")");
+                        return 2;
+                    }
+                    Updater.DownloadAndInstall(r, Application.ExecutablePath);
+                    File.WriteAllText(args[1], "updated " + Updater.Current + " -> " + r.Version);
+                    return 0;
+                }
+                catch (Exception ex)
+                {
+                    File.WriteAllText(args[1], "failed: " + ex.Message);
+                    return 1;
+                }
+            }
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
@@ -48,6 +80,12 @@ namespace ArkProfileEditor
             bool shot = args.Length >= 2 && args[0] == "--screenshot";
             var form = new MainForm(shot && args.Length >= 4 ? args[3] : null);
             if (shot) form.PrepareScreenshot(args[1], args.Length >= 3 ? args[2] : null);
+
+            // --updated-to <version>: passed by the previous exe after a self-update.
+            Version updated;
+            if (args.Length == 2 && args[0] == "--updated-to" && Version.TryParse(args[1], out updated))
+                form.UpdatedTo = updated.ToString();
+
             Application.Run(form);
             return 0;
         }
@@ -78,10 +116,13 @@ namespace ArkProfileEditor
             var again = pf.ReadCVars();
             bool toggled = again.Count == entries.Count && !again[0].Enabled && again[1].Value == "999";
 
+            // A garbage signature must never verify.
+            bool sigRejects = !Updater.VerifySignature(new byte[] { 1, 2, 3 }, System.Text.Encoding.ASCII.GetBytes("AAAA"));
+
             Theme.Set("dark");
             Theme.Set("light");
             bool togglesKnown = QuickToggles.All.All(t => t.Settings.Count > 0);
-            return same && presetOk && toggled && togglesKnown ? 0 : 1;
+            return same && presetOk && toggled && sigRejects && togglesKnown ? 0 : 1;
         }
     }
 }

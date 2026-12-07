@@ -31,7 +31,14 @@ namespace ArkProfileEditor
 
         TextBox pathBox, searchBox;
         Label statusLabel, infoLabel, detailsLabel, fpsNote, bannerLabel, presetNote, versionLabel;
-        LinkLabel updateLink;
+        CheckBox autoUpdateBox;
+        Panel updateBar;
+        Label updateLabel;
+        Button updateNowButton;
+        ReleaseInfo latestRelease;
+        bool updating;
+        int cleanupTicks;
+        public string UpdatedTo;
         Panel banner, contentHost, quickPanel, advancedPanel;
         RadioButton quickTabButton, advancedTabButton;
         FlowLayoutPanel cardsPanel;
@@ -63,7 +70,16 @@ namespace ArkProfileEditor
 
             gameTimer = new Timer();
             gameTimer.Interval = 1000;
-            gameTimer.Tick += delegate { UpdateGameState(); };
+            gameTimer.Tick += delegate
+            {
+                UpdateGameState();
+                // The previous exe may still be closing right after an update; keep trying to remove it.
+                if (cleanupTicks > 0)
+                {
+                    cleanupTicks--;
+                    if (Updater.CleanupOld(Application.ExecutablePath)) cleanupTicks = 0;
+                }
+            };
             gameTimer.Start();
 
             Load += delegate
@@ -72,7 +88,9 @@ namespace ArkProfileEditor
                 if (screenshotPath == null && !testMode)
                 {
                     EnsureOriginalBackup();
-                    UpdateChecker.CheckAsync(this, ShowUpdate);
+                    cleanupTicks = Updater.CleanupOld(Application.ExecutablePath) ? 0 : 15;
+                    if (UpdatedTo != null) infoLabel.Text = "Updated to version " + UpdatedTo + ".";
+                    Updater.CheckAsync(this, OnUpdateFound);
                 }
             };
             Activated += delegate
@@ -100,6 +118,11 @@ namespace ArkProfileEditor
             Shown += delegate
             {
                 if (screenshotTab == "advanced") advancedTabButton.Checked = true;
+                if (Environment.GetEnvironmentVariable("ARKPE_SHOW_UPDATE_BAR") != null)
+                {
+                    updateLabel.Text = "Version 9.9.9 is available (you have " + Updater.Current + ").";
+                    updateBar.Visible = true;
+                }
                 Application.DoEvents();
                 using (var bmp = new Bitmap(Width, Height))
                 {
@@ -166,6 +189,20 @@ namespace ArkProfileEditor
             bannerFlow.Controls.Add(keepButton);
             banner.Controls.Add(bannerFlow);
 
+            // "New version available" bar
+            updateBar = new Panel { Dock = DockStyle.Top, Height = 42, Visible = false, Tag = "surface" };
+            var updateFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(8, 4, 8, 4), Tag = "surface", WrapContents = false };
+            updateLabel = new Label { AutoSize = true, Margin = new Padding(3, 8, 12, 3), Tag = "surface" };
+            updateLabel.Font = new Font(Font, FontStyle.Bold);
+            updateNowButton = new Button { Text = "Update now", AutoSize = true, Tag = "accent" };
+            updateNowButton.Click += delegate { StartUpdate(false); };
+            var notesButton = new Button { Text = "What's new", AutoSize = true };
+            notesButton.Click += delegate { if (latestRelease != null) OpenUrl(latestRelease.PageUrl); };
+            updateFlow.Controls.Add(updateLabel);
+            updateFlow.Controls.Add(updateNowButton);
+            updateFlow.Controls.Add(notesButton);
+            updateBar.Controls.Add(updateFlow);
+
             // Presets row
             var presetRow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8, 2, 8, 2) };
             var presetTitle = MakeLabel("Preset:");
@@ -216,12 +253,16 @@ namespace ArkProfileEditor
             bottom.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             var left = new FlowLayoutPanel { AutoSize = true, Anchor = AnchorStyles.Left, WrapContents = false };
-            versionLabel = MakeLabel("v" + UpdateChecker.Current);
+            versionLabel = MakeLabel("v" + Updater.Current);
             versionLabel.Tag = "muted";
             left.Controls.Add(versionLabel);
-            updateLink = new LinkLabel { AutoSize = true, Margin = new Padding(6, 9, 3, 3), Visible = false };
-            updateLink.LinkClicked += delegate { OpenUrl(updateLink.Tag as string); };
-            left.Controls.Add(updateLink);
+            autoUpdateBox = new CheckBox { Text = "Install updates automatically", AutoSize = true, Checked = settings.AutoUpdate, Margin = new Padding(10, 9, 6, 3) };
+            autoUpdateBox.CheckedChanged += delegate
+            {
+                settings.AutoUpdate = autoUpdateBox.Checked;
+                settings.Save();
+            };
+            left.Controls.Add(autoUpdateBox);
             left.Controls.Add(MakeLabel("Theme:"));
             themeBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 80, Margin = new Padding(3, 5, 3, 3) };
             themeBox.Items.AddRange(new object[] { "Auto", "Light", "Dark" });
@@ -250,15 +291,20 @@ namespace ArkProfileEditor
             readOnlyBox = new CheckBox { Text = "Keep file read-only", AutoSize = true, Checked = true, Margin = new Padding(12, 9, 12, 3) };
             readOnlyBox.CheckedChanged += delegate { ApplyReadOnlyNow(); };
             right.Controls.Add(readOnlyBox);
-            infoLabel = new Label { AutoSize = true, Margin = new Padding(3, 9, 3, 3), Tag = "muted" };
-            right.Controls.Add(infoLabel);
             bottom.Controls.Add(right, 1, 0);
+            infoLabel = new Label
+            {
+                Dock = DockStyle.Bottom, AutoSize = false, Height = 22, Tag = "muted",
+                Padding = new Padding(12, 4, 12, 0), AutoEllipsis = true,
+            };
 
             Controls.Add(contentHost);
             Controls.Add(tabBar);
             Controls.Add(presetRow);
             Controls.Add(banner);
+            Controls.Add(updateBar);
             Controls.Add(top);
+            Controls.Add(infoLabel);
             Controls.Add(bottom);
             contentHost.BringToFront();
         }
@@ -1202,7 +1248,7 @@ namespace ArkProfileEditor
 
         void OnFormClosing(object sender, FormClosingEventArgs e)
         {
-            if (screenshotPath != null || !dirty) return;
+            if (screenshotPath != null || !dirty || updating) return;
             if (IsGameRunning())
             {
                 var answer = MessageBox.Show(this,
@@ -1226,11 +1272,73 @@ namespace ArkProfileEditor
             else if (save == DialogResult.Yes && !SaveFile()) e.Cancel = true;
         }
 
-        void ShowUpdate(string version, string url)
+        // ---------- Self-update ----------
+
+        void OnUpdateFound(ReleaseInfo r)
         {
-            updateLink.Text = "Version " + version + " is available - download";
-            updateLink.Tag = url;
-            updateLink.Visible = true;
+            latestRelease = r;
+            updateLabel.Text = "Version " + r.Version + " is available (you have " + Updater.Current + ").";
+            updateNowButton.Enabled = true;
+            updateBar.Visible = true;
+            if (settings.AutoUpdate) StartUpdate(true);
+        }
+
+        void StartUpdate(bool automatic)
+        {
+            if (latestRelease == null || updating) return;
+            if (dirty || pendingSave)
+            {
+                if (automatic) updateLabel.Text += " Press Update now after you save.";
+                else MessageBox.Show(this, "Save or reload your changes first, then update.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            updating = true;
+            updateNowButton.Enabled = false;
+            updateLabel.Text = "Downloading version " + latestRelease.Version + "...";
+            ReleaseInfo r = latestRelease;
+            string target = Application.ExecutablePath;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate
+            {
+                Exception error = null;
+                try { Updater.DownloadAndInstall(r, target); }
+                catch (Exception ex) { error = ex; }
+                BeginInvoke((Action)(() => FinishUpdate(r, target, error, automatic)));
+            });
+        }
+
+        void FinishUpdate(ReleaseInfo r, string target, Exception error, bool automatic)
+        {
+            if (error != null)
+            {
+                updating = false;
+                updateNowButton.Enabled = true;
+                bool blocked = error is UnauthorizedAccessException;
+                updateLabel.Text = blocked
+                    ? "Version " + r.Version + " is available, but Windows won't let the app update itself in this folder."
+                    : "Update to " + r.Version + " failed: " + error.Message;
+                if (!automatic && blocked && Confirm("Windows won't let the app replace itself in this folder. Open the download page instead?"))
+                    OpenUrl(r.PageUrl);
+                return;
+            }
+            if (dirty || pendingSave)
+            {
+                // Changes were made during the download: don't restart and lose them.
+                updating = false;
+                updateLabel.Text = "Version " + r.Version + " is installed. It starts next time you open the app.";
+                return;
+            }
+            updateLabel.Text = "Updated to " + r.Version + " - restarting...";
+            if (Environment.GetEnvironmentVariable("ARKPE_NO_RESTART") == null)
+            {
+                try { Process.Start(target, "--updated-to " + r.Version); }
+                catch
+                {
+                    updating = false;
+                    updateLabel.Text = "Updated to " + r.Version + ". Reopen the app to use it.";
+                    return;
+                }
+            }
+            Close();
         }
 
         bool Confirm(string message)
